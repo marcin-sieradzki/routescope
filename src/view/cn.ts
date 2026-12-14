@@ -78,6 +78,7 @@ const twMerge = createTailwindMerge(() => ({
     'stroke-w': [{ stroke: [number, (v: string) => /^\[\d/.test(v)] }],
     'backdrop-blur': [{ 'backdrop-blur': [any] }],
     transition: [{ transition: ['', any] }],
+    duration: [{ duration: [any] }],
   },
   conflictingClassGroups: {
     sr: [

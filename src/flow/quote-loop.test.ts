@@ -55,7 +55,31 @@ const quoteOf = (outAmount: bigint): Quote =>
     outAmount,
   )
 
-type Scripted = QuoteAnswer | 'quote' | 'hang'
+/** A 2-DEX Split: 60% through BisonFi, 40% through Whirlpool. */
+function splitQuoteFor(request: QuoteRequest): Quote {
+  const quote = quoteFor(request)
+  const step = (label: string, bps: number, ammKey: string) => ({
+    swapInfo: {
+      ammKey,
+      label,
+      inputMint: request.inputMint,
+      outputMint: request.outputMint,
+      inAmount: (request.amount * BigInt(bps)) / 10_000n,
+      outAmount: (quote.outAmount * BigInt(bps)) / 10_000n,
+    },
+    bps,
+  })
+  return {
+    ...quote,
+    routePlan: [
+      step('BisonFi', 6000, '7UMKUWrpV9oYJf5JqcX1SP4VLnMQvAUHp8n9fc2qMLF6'),
+      step('Whirlpool', 4000, 'Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE'),
+    ],
+  }
+}
+
+type Scripted = QuoteAnswer | 'quote' | 'split' | 'hang'
+type AltScripted = QuoteAnswer | 'quote' | 'hang'
 
 /**
  * A fake Jupiter adapter. Each call takes the next scripted answer: an answer as given, 'quote'
@@ -67,11 +91,24 @@ function fakeSource(...script: Scripted[]) {
   const asked: { request: QuoteRequest; at: number; priority: number; signal?: AbortSignal }[] = []
   const priced: { mints: string[]; at: number; priority: number }[] = []
   const priceAnswers: PriceAnswer[] = []
+  /** Answers for Single-DEX alternatives by DEX; a DEX not here answers with a Quote 1% short. */
+  const alternativeAnswers: Record<string, AltScripted> = {}
   const source: QuoteSource = {
     quote(request, call) {
       asked.push({ request, at: clock.now(), priority: call.priority, signal: call.signal })
+      if (request.dexes) {
+        const alt = alternativeAnswers[request.dexes] ?? 'quote'
+        if (alt === 'hang') return new Promise(() => {})
+        if (alt !== 'quote') return Promise.resolve(alt)
+        const best = quoteFor(request)
+        return Promise.resolve({
+          kind: 'quote',
+          quote: quoteFor(request, (best.outAmount * 99n) / 100n),
+        })
+      }
       const next = script.shift() ?? 'quote'
       if (next === 'hang') return new Promise(() => {})
+      if (next === 'split') return Promise.resolve({ kind: 'quote', quote: splitQuoteFor(request) })
       return Promise.resolve(next === 'quote' ? { kind: 'quote', quote: quoteFor(request) } : next)
     },
     async prices(mints, call) {
@@ -81,7 +118,7 @@ function fakeSource(...script: Scripted[]) {
       )
     },
   }
-  return { source, asked, priced, priceAnswers, clock }
+  return { source, asked, priced, priceAnswers, alternativeAnswers, clock }
 }
 
 function started(...script: Scripted[]) {
@@ -92,6 +129,10 @@ function started(...script: Scripted[]) {
 }
 
 const amounts = (asked: { request: QuoteRequest }[]) => asked.map((a) => a.request.amount)
+const bestAsked = <T extends { request: QuoteRequest }>(asked: T[]) =>
+  asked.filter((a) => !a.request.dexes)
+const altAsked = <T extends { request: QuoteRequest }>(asked: T[]) =>
+  asked.filter((a) => a.request.dexes)
 
 describe('Quote loop: asking', () => {
   it('opens on a live 1 SOL to USDC Quote for the placeholder Quote taker', async () => {
@@ -395,5 +436,109 @@ describe('Quote loop: USD prices', () => {
     expect(priced).toHaveLength(1)
     await clock.advance(1)
     expect(priced.map((p) => p.at)).toEqual([START, START + 60_000])
+  })
+})
+
+describe('Quote loop: Single-DEX alternatives', () => {
+  it('asks the two biggest DEXes of the Route after the best Quote, at the lowest Quote priority', async () => {
+    const { asked, clock, state } = started('split')
+    await clock.advance(0)
+    expect(bestAsked(asked)).toHaveLength(1)
+    expect(altAsked(asked).map((a) => [a.request, a.priority, a.at])).toEqual([
+      [{ ...asked[0]!.request, dexes: 'BisonFi' }, Priority.alternatives, START],
+      [{ ...asked[0]!.request, dexes: 'Whirlpool' }, Priority.alternatives, START],
+    ])
+    // 1 SOL at 58 USDC, each alternative 1% short.
+    expect(state().alternatives).toEqual([
+      { dex: 'BisonFi', kind: 'quote', outAmount: 57_420_000n },
+      { dex: 'Whirlpool', kind: 'quote', outAmount: 57_420_000n },
+    ])
+  })
+
+  it('asks Whirlpool, Raydium CLMM and Meteora DLMM when the Route uses one DEX', async () => {
+    const onePool = quoteOf(58_000_000n)
+    const [bisonFi] = splitQuoteFor({ ...onePool, amount: onePool.inAmount }).routePlan
+    const { asked, clock } = started({
+      kind: 'quote',
+      quote: { ...onePool, routePlan: [{ ...bisonFi!, bps: 10_000 }] },
+    })
+    await clock.advance(0)
+    expect(altAsked(asked).map((a) => a.request.dexes)).toEqual([
+      'Whirlpool',
+      'Raydium CLMM',
+      'Meteora DLMM',
+    ])
+  })
+
+  it('shows "no route" for a DEX that has none at this size, and loading until it answers', async () => {
+    const fake = fakeSource('split')
+    fake.alternativeAnswers['BisonFi'] = { kind: 'no-route' }
+    fake.alternativeAnswers['Whirlpool'] = 'hang'
+    const loop = createQuoteLoop({ source: fake.source, clock: fake.clock })
+    loop.start()
+    await fake.clock.advance(0)
+    expect(loop.store.getState().alternatives).toEqual([
+      { dex: 'BisonFi', kind: 'no-route' },
+      { dex: 'Whirlpool', kind: 'loading' },
+    ])
+  })
+
+  it('marks a DEX unavailable when Jupiter does not answer it', async () => {
+    const fake = fakeSource('split')
+    fake.alternativeAnswers['Whirlpool'] = { kind: 'rate-limited', resetAt: START + 10_000 }
+    const loop = createQuoteLoop({ source: fake.source, clock: fake.clock })
+    loop.start()
+    await fake.clock.advance(0)
+    expect(loop.store.getState().alternatives[1]).toEqual({ dex: 'Whirlpool', kind: 'unavailable' })
+  })
+
+  it('drops the alternatives on input change, aborting those in flight, and asks for the new input', async () => {
+    const fake = fakeSource('split', 'split')
+    fake.alternativeAnswers['Whirlpool'] = 'hang'
+    const loop = createQuoteLoop({ source: fake.source, clock: fake.clock })
+    loop.start()
+    await fake.clock.advance(0)
+    const hanging = altAsked(fake.asked)[1]!
+    loop.store.getState().typePayAmount('2')
+    expect(hanging.signal?.aborted).toBe(true)
+    expect(loop.store.getState().alternatives).toEqual([])
+    delete fake.alternativeAnswers['Whirlpool']
+    await fake.clock.advance(400)
+    expect(altAsked(fake.asked).map((a) => [a.request.dexes, a.request.amount])).toEqual([
+      ['BisonFi', 1_000_000_000n],
+      ['Whirlpool', 1_000_000_000n],
+      ['BisonFi', 2_000_000_000n],
+      ['Whirlpool', 2_000_000_000n],
+    ])
+    expect(loop.store.getState().alternatives.map((a) => a.kind)).toEqual(['quote', 'quote'])
+  })
+
+  it('drops the alternatives when the new input has no route', async () => {
+    const { clock, state } = started('split', { kind: 'no-route' })
+    await clock.advance(0)
+    state().typePayAmount('2')
+    await clock.advance(400)
+    expect(state()).toMatchObject({ status: 'no-route', alternatives: [] })
+  })
+
+  it('does not ask them again on the 20 s refresh, only every 60 s', async () => {
+    const { asked, clock } = started('split', 'split', 'split', 'split')
+    await clock.advance(0)
+    await clock.advance(40_000)
+    expect(bestAsked(asked)).toHaveLength(3)
+    expect(altAsked(asked)).toHaveLength(2)
+    await clock.advance(20_000)
+    expect(altAsked(asked).map((a) => a.at)).toEqual([START, START, START + 60_000, START + 60_000])
+  })
+
+  it('asks nothing while the tab is hidden, and asks again on return once 60 s have passed', async () => {
+    const { asked, clock, loop } = started('split', 'split')
+    await clock.advance(0)
+    loop.setVisible(false)
+    await clock.advance(90_000)
+    expect(altAsked(asked)).toHaveLength(2)
+    loop.setVisible(true)
+    await clock.advance(0)
+    expect(altAsked(asked).map((a) => a.at)).toEqual([START, START, START + 90_000, START + 90_000])
   })
 })

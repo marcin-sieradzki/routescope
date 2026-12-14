@@ -25,6 +25,13 @@ export function priceImpact(quote: Quote): { percent: number; tag: ImpactTag } {
 
 const whole = (amount: bigint, decimals: number) => Number(amount) / 10 ** decimals
 
+/** An amount of a token in USD, or null without a price. Display only (ADR 0006). */
+export function usdOf(amount: bigint, token: Token, prices: Prices): number | null {
+  if (DOLLARS.has(token.mint)) return whole(amount, token.decimals)
+  const price = prices[token.mint]
+  return price === undefined ? null : whole(amount, token.decimals) * price
+}
+
 /** Each side's USD value, or null where there is no price. */
 export function usdValues(
   quote: Quote,

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import oneSol from '../fixtures/jupiter/build-1-sol-usdc.json'
 import twoFiftySol from '../fixtures/jupiter/build-250-sol-usdc.json'
 import fiveThousandSol from '../fixtures/jupiter/build-5000-sol-usdc.json'
+import bisonFiOnly from '../fixtures/jupiter/build-5000-sol-usdc-bisonfi.json'
+import scorchNoRoute from '../fixtures/jupiter/build-5000-sol-usdc-scorch-no-route.json'
 import { replay, type SavedAnswer } from './adapters/jupiter/replay.ts'
 import { routeOf } from './flow/route.ts'
 import { fakeClock } from './test-clock.ts'
@@ -99,5 +101,58 @@ describe('Try a size, from a preset to the Route', () => {
     expect(route).toContain('Route 1 pool')
     expect(route).toContain('One pool, nothing to split.')
     expect(route).toContain('SOL → BisonFi → USDC 100%')
+  })
+})
+
+describe('Why this route, from saved /build answers to the Savings story', () => {
+  it('compares 5,000 SOL with its two biggest DEXes alone and says what splitting saves', async () => {
+    const clock = fakeClock()
+    const urls: string[] = []
+    const byDex: Record<string, SavedAnswer> = { BisonFi: bisonFiOnly, Scorch: scorchNoRoute }
+    const fetch = (async (url: string) => {
+      urls.push(url)
+      const dex = new URL(url).searchParams.get('dexes')
+      return replay(dex ? byDex[dex]! : fiveThousandSol)
+    }) as typeof globalThis.fetch
+    const { quotes } = wire({ fetch, clock })
+    quotes.setPayAmount(5_000_000_000_000n)
+    quotes.start()
+    // The budget spaces calls 2.2 s apart: the best Quote, then each alternative.
+    await clock.advance(4400)
+    quotes.stop()
+    expect(urls.map((url) => new URL(url).searchParams.get('dexes'))).toEqual([
+      null,
+      'BisonFi',
+      'Scorch',
+    ])
+
+    const story = readOut(
+      renderToStaticMarkup(<RouteStory state={quotes.store.getState()} setPayAmount={() => {}} />),
+    )
+    expect(story).toContain('Your 5,000 SOL is split across 4 pools')
+    expect(story).toContain(
+      'Splitting gets you 2,823.48 USDC ($2,823.48) more than BisonFi alone, the best single DEX for this size.',
+    )
+    expect(story).toContain('Price impact stays at 0.41%.')
+    expect(story).toContain('One Step hops through USDT')
+    expect(story).toContain('Split route Best 289,928.03 USDC')
+    expect(story).toContain('BisonFi only 0.97% less 287,104.55 USDC')
+    expect(story).toContain('Scorch only no route')
+  })
+
+  it('tells the one-pool story for 1 SOL, with no Savings', async () => {
+    const clock = fakeClock()
+    const fetch = (async () => replay(oneSol)) as typeof globalThis.fetch
+    const { quotes } = wire({ fetch, clock })
+    quotes.start()
+    await clock.advance(0)
+    quotes.stop()
+    const story = readOut(
+      renderToStaticMarkup(<RouteStory state={quotes.store.getState()} setPayAmount={() => {}} />),
+    )
+    expect(story).toContain(
+      'At this size one SOL/USDC pool gives the best price on its own, so there is nothing to split and nothing to save.',
+    )
+    expect(story).not.toContain('more than')
   })
 })

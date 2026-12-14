@@ -10,6 +10,7 @@ import {
   parseAmount,
   priceImpact,
   rate,
+  usdOf,
   usdValues,
 } from './swap.ts'
 import { SOL, USDC, USDT, type Token } from './tokens.ts'
@@ -160,5 +161,14 @@ describe('Swap model: typed amounts', () => {
     expect(amountText(57_991_873n, 6)).toBe('57.991873')
     expect(amountText(5_000_000_000_000n, 9)).toBe('5000')
     expect(amountText(1n, 9)).toBe('0.000000001')
+  })
+})
+
+describe('Swap model: USD of an amount', () => {
+  it('counts USDC and USDT as one dollar, prices other tokens from Price v3, else none', () => {
+    expect(usdOf(590_017_267n, USDC, {})).toBeCloseTo(590.017267, 6)
+    expect(usdOf(2_500_000n, USDT, {})).toBe(2.5)
+    expect(usdOf(1_500_000_000n, SOL, { [SOL.mint]: 158 })).toBeCloseTo(237)
+    expect(usdOf(1_500_000_000n, SOL, {})).toBeNull()
   })
 })

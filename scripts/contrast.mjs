@@ -80,6 +80,7 @@ const checks = [
   ['text', 'accent-ink on accent gradient middle', (t) => [t['accent-ink'], t['accent-2']]],
   ['text', 'accent-ink on accent gradient end', (t) => [t['accent-ink'], t['accent-3']]],
   ['text', 'pos on swap card (low impact, Best)', (t) => [t.pos, t.solid]],
+  ['text', 'pos on pos-bg (Best tag)', (t) => [t.pos, over(t['pos-bg'], t.solid)]],
   ['text', 'warn on swap card (high impact)', (t) => [t.warn, t.solid]],
   ['text', 'neg on well (More than your balance)', (t) => [t.neg, well(t)]],
   ['text', 'text on Route labels (chip-solid)', (t) => [t.text, t['chip-solid']]],
@@ -106,6 +107,11 @@ const checks = [
     'info',
     'line-2 on well (token chip edge; the chip is labelled by its text)',
     (t) => [over(t['line-2'], well(t)), well(t)],
+  ],
+  [
+    'info',
+    'bar-muted on track (Single-DEX alternative bars, labelled by their numbers)',
+    (t) => [over(t['bar-muted'], t.solid), over(t.track, t.solid)],
   ],
   [
     'info',

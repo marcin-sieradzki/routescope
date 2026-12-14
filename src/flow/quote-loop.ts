@@ -9,9 +9,11 @@ import {
   type QuoteAnswer,
   type QuoteRequest,
 } from '../model/quote.ts'
+import { alternativeDexes, type Alternative } from '../model/alternatives.ts'
 import { amountText, needsPrices, parseAmount, type Prices } from '../model/swap.ts'
 import { pickToken, SOL, USDC, type Side, type Token } from '../model/tokens.ts'
 
+export type { Alternative } from '../model/alternatives.ts'
 export type { Quote } from '../model/quote.ts'
 export type { Side, Token } from '../model/tokens.ts'
 
@@ -50,6 +52,11 @@ export interface QuoteState {
   retryAt: number | null
   /** USD per whole token, by mint, from Price v3. */
   prices: Prices
+  /**
+   * Single-DEX alternatives for the Quote's input, in the order asked; empty until the first
+   * Quote for an input arrives, and dropped when the input changes.
+   */
+  alternatives: Alternative[]
 
   /** Debounced: asks 400 ms after the last change. */
   typePayAmount(text: string): void
@@ -89,6 +96,7 @@ const DEBOUNCE_MS = 400
 const REFRESH_MS = 20_000
 const CACHE_MS = 30_000
 const PRICES_MS = 60_000
+const ALTERNATIVES_MS = 60_000
 const BACKOFF_MS = [5000, 10_000, 20_000, 30_000]
 
 export function createQuoteLoop({
@@ -110,6 +118,11 @@ export function createQuoteLoop({
   let pricesInFlight: AbortController | null = null
   let cancelPrices: (() => void) | null = null
   let pricedAt: number | null = null
+  let altInFlight: AbortController | null = null
+  let cancelAlternatives: (() => void) | null = null
+  /** The input the alternatives on screen were asked for, and when. */
+  let altKey: string | null = null
+  let altAt = -Infinity
   const cache = new Map<string, { quote: Quote; at: number }>()
 
   const active = () => running && visible && online
@@ -136,6 +149,97 @@ export function createQuoteLoop({
     cancelPrices = null
   }
 
+  /** Stops asking alternatives; ones cut short in flight are asked again with the next Quote. */
+  function haltAlternatives() {
+    if (altInFlight) altKey = null
+    altInFlight?.abort()
+    altInFlight = null
+    cancelAlternatives?.()
+    cancelAlternatives = null
+  }
+
+  /** The input changed: the alternatives on screen were for the old one. */
+  function dropAlternatives() {
+    haltAlternatives()
+    altKey = null
+    if (store.getState().alternatives.length > 0) store.setState({ alternatives: [] })
+  }
+
+  function planAlternatives(ms: number) {
+    cancelAlternatives?.()
+    cancelAlternatives = clock.after(ms, () => {
+      cancelAlternatives = null
+      const { quote, status } = store.getState()
+      if (quote && status === 'live') void askAlternatives(quote)
+    })
+  }
+
+  /**
+   * Single-DEX alternatives after the best Quote, at the lowest Quote priority (ADR 0007): on a
+   * new input, then every 60 s, never on the 20 s refresh.
+   */
+  function alternativesAfter(quote: Quote) {
+    const due = altKey !== key(store.getState()) || clock.now() - altAt >= ALTERNATIVES_MS
+    if (due) void askAlternatives(quote)
+    else if (!cancelAlternatives && !altInFlight)
+      planAlternatives(altAt + ALTERNATIVES_MS - clock.now())
+  }
+
+  async function askAlternatives(quote: Quote) {
+    if (!active()) return
+    haltAlternatives()
+    const state = store.getState()
+    const dexes = alternativeDexes(quote)
+    altKey = key(state)
+    altAt = clock.now()
+    planAlternatives(ALTERNATIVES_MS)
+    // A 60 s round keeps the rows it is refreshing on screen until their answers come.
+    const shown = state.alternatives
+    store.setState({
+      alternatives: dexes.map(
+        (dex): Alternative => shown.find((a) => a.dex === dex) ?? { dex, kind: 'loading' },
+      ),
+    })
+    if (dexes.length === 0) return
+    const controller = new AbortController()
+    altInFlight = controller
+    const { pay, receive, payAmount, slippageBps } = state
+    const settleOne = (dex: string, answer: QuoteAnswer) => {
+      const row: Alternative =
+        answer.kind === 'quote'
+          ? { dex, kind: 'quote', outAmount: answer.quote.outAmount }
+          : answer.kind === 'no-route'
+            ? { dex, kind: 'no-route' }
+            : { dex, kind: 'unavailable' }
+      store.setState((s) => ({
+        alternatives: s.alternatives.map((a) => (a.dex === dex ? row : a)),
+      }))
+    }
+    await Promise.all(
+      dexes.map(async (dex) => {
+        let answer: QuoteAnswer
+        try {
+          answer = await source.quote(
+            {
+              inputMint: pay.mint,
+              outputMint: receive.mint,
+              amount: payAmount!,
+              slippageBps,
+              taker,
+              dexes: dex,
+            },
+            { priority: Priority.alternatives, signal: controller.signal },
+          )
+        } catch (error) {
+          if (controller.signal.aborted) return
+          throw error
+        }
+        if (!controller.signal.aborted) settleOne(dex, answer)
+      }),
+    )
+    if (altInFlight === controller) altInFlight = null
+  }
+
   /** Asks again after `ms`; only an input change may answer from the cache. */
   function schedule(ms: number, { fromCache = false } = {}) {
     cancelNext?.()
@@ -147,6 +251,7 @@ export function createQuoteLoop({
     const nextQuoteAt = at + REFRESH_MS
     store.setState({ status: 'live', quote, quotedAt: at, nextQuoteAt, retryAt: null })
     schedule(nextQuoteAt - clock.now())
+    alternativesAfter(quote)
   }
 
   function settle(answer: QuoteAnswer) {
@@ -159,6 +264,7 @@ export function createQuoteLoop({
         return show(answer.quote, now)
       case 'no-route':
         failures = 0
+        dropAlternatives()
         store.setState({ status: 'no-route', quote: null, quotedAt: null, nextQuoteAt: null })
         return schedule(REFRESH_MS)
       case 'rate-limited':
@@ -226,6 +332,7 @@ export function createQuoteLoop({
   /** The input changed: drop what was asked for the old input, then ask for the new one. */
   function inputChanged({ debounce }: { debounce: boolean }) {
     halt()
+    dropAlternatives()
     const state = store.getState()
     if (!state.payAmount) {
       store.setState({ status: 'empty', quote: null, quotedAt: null, nextQuoteAt: null })
@@ -261,6 +368,7 @@ export function createQuoteLoop({
   function pause(status?: QuoteStatus) {
     halt()
     haltPrices()
+    haltAlternatives()
     store.setState({ nextQuoteAt: null, ...(status && { status }) })
   }
 
@@ -276,6 +384,7 @@ export function createQuoteLoop({
     nextQuoteAt: null,
     retryAt: null,
     prices: {},
+    alternatives: [],
 
     typePayAmount(text) {
       set({ payText: text, payAmount: parseAmount(text, get().pay.decimals) })
@@ -316,6 +425,7 @@ export function createQuoteLoop({
       running = false
       halt()
       haltPrices()
+      haltAlternatives()
     },
     setVisible(next) {
       if (next === visible) return
