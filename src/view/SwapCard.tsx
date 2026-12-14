@@ -141,7 +141,7 @@ function Details({
       </dd>
       <dt className="text-muted">Minimum received</dt>
       <dd className="m-0 text-right font-number">
-        {formatUnits(summary.minimumReceived, receive.decimals)} {receive.symbol}
+        {formatUnits(summary.minimumReceived, receive.decimals, 'down')} {receive.symbol}
       </dd>
       <dt className="text-muted">Slippage limit</dt>
       <dd className="m-0 text-right font-number">{slippageBps / 100}%</dd>

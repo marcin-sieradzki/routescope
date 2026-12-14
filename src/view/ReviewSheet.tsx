@@ -575,7 +575,8 @@ function Amounts({ state }: { state: ReviewState }) {
             <span
               className={cn('mt-0.5 block font-number text-xs text-muted', fell && 'text-warn')}
             >
-              at least {formatUnits(quote.otherAmountThreshold, receive.decimals)} {receive.symbol}
+              at least {formatUnits(quote.otherAmountThreshold, receive.decimals, 'down')}{' '}
+              {receive.symbol}
               {fell && ', lower than before'}
             </span>
           )}

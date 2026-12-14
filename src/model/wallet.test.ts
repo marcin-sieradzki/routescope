@@ -70,6 +70,19 @@ describe('Max and Half', () => {
     expect(maxPay({ holdings, pay: SOL, receive: BONK, priorityFee })).toBe(6_213_705_552n)
   })
 
+  it('Max of SOL leaves the larger Rent of a Token-2022 Receive account, with room for extensions', () => {
+    const fee: Token = {
+      ...BONK,
+      symbol: 'T22',
+      mint: 'T22mintZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB2',
+      token2022: true,
+    }
+    // As for BONK, but a 512-byte Token-2022 account: (128 + 512) × 6,960 = 0.0044544 SOL.
+    expect(maxPay({ holdings, pay: SOL, receive: fee, priorityFee })).toBe(
+      6_215_744_832n - 4_454_400n,
+    )
+  })
+
   it('Max of a token is the whole balance; its fees are paid in SOL', () => {
     expect(maxPay({ holdings, pay: USDC, receive: SOL, priorityFee })).toBe(412_385_220n)
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fiveThousandSol from '../../fixtures/jupiter/build-5000-sol-usdc.json'
 import oneSol from '../../fixtures/jupiter/build-1-sol-usdc.json'
+import { withComputeUnitPrice } from './priority-fee.ts'
 import type { Quote } from './quote.ts'
 import {
   amountText,
@@ -136,6 +137,24 @@ describe('Swap model: fees', () => {
   it('has a Network fee of 5,000 lamports and a Priority fee from the compute budget', () => {
     // SetComputeUnitLimit 613,568 CU at SetComputeUnitPrice 1,000,000 micro-lamports per CU.
     expect(fees(one)).toEqual({ networkFee: 5000n, priorityFee: 613_568n })
+  })
+
+  it('without a unit limit, charges Solana’s default per instruction, the compute budget’s own left out', () => {
+    // Only a SetComputeUnitPrice of 1,000,000 micro-lamports per CU, no limit.
+    const price = withComputeUnitPrice([], 1_000_000n)
+    const noLimit = {
+      ...one,
+      instructions: { ...one.instructions, computeBudgetInstructions: price },
+    }
+    const { setupInstructions, cleanupInstruction, otherInstructions, tipInstruction } =
+      one.instructions
+    const counted =
+      setupInstructions.length +
+      1 +
+      (cleanupInstruction ? 1 : 0) +
+      otherInstructions.length +
+      (tipInstruction ? 1 : 0)
+    expect(fees(noLimit).priorityFee).toBe(BigInt(Math.min(counted * 200_000, 1_400_000)))
   })
 
   it('has no Priority fee when the Quote sets no compute unit price', () => {

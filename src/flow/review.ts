@@ -401,7 +401,7 @@ export function createReviewFlow({
         status: 'ready',
         simulation: report,
         changes,
-        nothingElse: nothingElseLeaves(changes, pay.mint),
+        nothingElse: nothingElseLeaves(changes, pay.mint, quote.inAmount),
         failure: null,
       })
     }

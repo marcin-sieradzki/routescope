@@ -28,6 +28,13 @@ describe('formatUnits: base units to text, only for display (ADR 0006)', () => {
     expect(formatUnits(1_999_995n, 6)).toBe('2.0000')
   })
 
+  it('rounds down for a Minimum received, so it never shows more than is guaranteed', () => {
+    expect(formatUnits(57_701_913n, 6, 'down')).toBe('57.7019')
+    expect(formatUnits(57_701_999n, 6, 'down')).toBe('57.7019')
+    expect(formatUnits(999_999_999n, 6, 'down')).toBe('999.9999')
+    expect(formatUnits(289_928_027_683n, 6, 'down')).toBe('289,928.02')
+  })
+
   it('shows a token without decimals as a whole number', () => {
     expect(formatUnits(50_000_000n, 0)).toBe('50,000,000')
   })

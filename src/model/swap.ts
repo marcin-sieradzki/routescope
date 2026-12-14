@@ -1,6 +1,11 @@
 // The swap card's numbers, from a Quote: pure, no I/O (ADR 0005). Amounts stay bigint base units
 // (ADR 0006); USD values and the rate are floats, for display only.
-import { priorityFeeOf, readComputeBudget, unitLimitOf } from './priority-fee.ts'
+import {
+  COMPUTE_BUDGET_PROGRAM,
+  priorityFeeOf,
+  readComputeBudget,
+  unitLimitOf,
+} from './priority-fee.ts'
 import type { Quote } from './quote.ts'
 import { USDC, USDT, type Token } from './tokens.ts'
 
@@ -76,8 +81,10 @@ export function fees(
   const budget = readComputeBudget(instructions.computeBudgetInstructions)
   const price = microLamportsPerCu ?? budget.microLamportsPerCu ?? 0n
   if (price === 0n) return { networkFee: NETWORK_FEE, priorityFee: 0n }
+  // Solana's default limit counts every instruction but the compute budget's own.
   const count =
-    instructions.computeBudgetInstructions.length +
+    instructions.computeBudgetInstructions.filter((ix) => ix.programId !== COMPUTE_BUDGET_PROGRAM)
+      .length +
     instructions.setupInstructions.length +
     1 +
     (instructions.cleanupInstruction ? 1 : 0) +

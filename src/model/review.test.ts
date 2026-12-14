@@ -9,6 +9,7 @@ import { SOL, USDC } from './tokens.ts'
 
 const ALICE = '6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi'
 const DRAINER = 'Dra1nEyexb9Q3AvbbkNyMKgGWWh2WcTRu7Fxjb3Ac56T'
+const JUP = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'
 const PYUSD = '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo'
 const FEES = { networkFee: 5000n, priorityFee: 613_568n }
 
@@ -63,7 +64,7 @@ describe('Balance changes from a Simulation', () => {
   })
 
   it('says nothing else leaves the wallet when only SOL and the fees do', () => {
-    expect(nothingElseLeaves(oneSolToUsdc(), SOL.mint)).toBe(true)
+    expect(nothingElseLeaves(oneSolToUsdc(), SOL.mint, 1_000_000_000n)).toBe(true)
   })
 
   it('counts Rent for a token account the Swap opens, and lists it as opened', () => {
@@ -96,7 +97,7 @@ describe('Authority changes from a Simulation', () => {
   })
 
   it('never says nothing else leaves the wallet with an Authority change', () => {
-    expect(nothingElseLeaves(drainer(), SOL.mint)).toBe(false)
+    expect(nothingElseLeaves(drainer(), SOL.mint, 1_000_000_000n)).toBe(false)
   })
 
   it('finds an owner change, and the wallet handed to another program', () => {
@@ -124,11 +125,37 @@ describe('Authority changes from a Simulation', () => {
   it('never says nothing else leaves when a token besides the Pay token goes down', () => {
     const changes = oneSolToUsdc()
     const less = { ...changes, tokens: [{ ...changes.tokens[0]!, change: -1n }] }
-    expect(nothingElseLeaves(less, SOL.mint)).toBe(false)
+    expect(nothingElseLeaves(less, SOL.mint, 1_000_000_000n)).toBe(false)
   })
 
   it('never says nothing else leaves when SOL beyond the fees goes and SOL is not the Pay token', () => {
-    expect(nothingElseLeaves(oneSolToUsdc(), USDC.mint)).toBe(false)
+    expect(nothingElseLeaves(oneSolToUsdc(), USDC.mint, 1_000_000_000n)).toBe(false)
+  })
+
+  it('never says nothing else leaves when more of the Pay token goes than the Pay amount', () => {
+    expect(nothingElseLeaves(oneSolToUsdc(), SOL.mint, 999_999_999n)).toBe(false)
+    const changes = oneSolToUsdc()
+    const usdcPaid = {
+      ...changes,
+      sol: { ...changes.sol, swap: 0n },
+      tokens: [{ ...changes.tokens[0]!, change: -58_000_001n }],
+    }
+    expect(nothingElseLeaves(usdcPaid, USDC.mint, 58_000_001n)).toBe(true)
+    expect(nothingElseLeaves(usdcPaid, USDC.mint, 58_000_000n)).toBe(false)
+  })
+
+  it('counts wrapped SOL leaving with SOL when SOL is the Pay token', () => {
+    const changes = oneSolToUsdc()
+    const wrapped = {
+      ...changes,
+      sol: { ...changes.sol, swap: -600_000_000n },
+      tokens: [
+        ...changes.tokens,
+        { ...changes.tokens[0]!, mint: SOL.mint, address: 'wsol', change: -400_000_001n },
+      ],
+    }
+    expect(nothingElseLeaves(wrapped, SOL.mint, 1_000_000_000n)).toBe(false)
+    expect(nothingElseLeaves(wrapped, SOL.mint, 1_000_000_001n)).toBe(true)
   })
 })
 
@@ -154,6 +181,21 @@ describe('a failed Simulation in plain words', () => {
         'Program log: Error: insufficient funds',
       ]),
     ).toEqual({ kind: 'not-enough-token' })
+  })
+
+  it('reads a 6001 as Minimum received not met only when Jupiter’s program raised it', () => {
+    const DEX = 'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc'
+    const otherProgram = [
+      `Program ${JUP} invoke [1]`,
+      `Program ${DEX} invoke [2]`,
+      'Program log: AnchorError occurred. Error Code: SlippageToleranceExceeded. Error Number: 6001.',
+      `Program ${DEX} failed: custom program error: 0x1771`,
+      `Program ${JUP} failed: custom program error: 0x1771`,
+    ]
+    const err = { InstructionError: [3, { Custom: 6001 }] }
+    expect(explainFailure(err, otherProgram).kind).toBe('other')
+    // The words alone, without Jupiter's InstructionError, are not enough either.
+    expect(explainFailure('AccountInUse', otherProgram.slice(2)).kind).toBe('other')
   })
 
   it('keeps any other error as it came, for the log disclosure', () => {

@@ -162,13 +162,21 @@ function authorityChanges(address: string, old: TokenAccount, now: TokenAccount)
 }
 
 /**
- * "Nothing else leaves your wallet": every Balance change but the Pay token's and the fees is
- * zero or more, and no Authority change. Wrapped SOL counts as SOL.
+ * "Nothing else leaves your wallet": no Authority change, no Balance change below zero but the
+ * Pay token's and the fees, and no more of the Pay token leaving than `payAmount`, the Quote's
+ * `inAmount`. Wrapped SOL counts as SOL.
  */
-export function nothingElseLeaves(changes: BalanceChanges, payMint: string): boolean {
+export function nothingElseLeaves(
+  changes: BalanceChanges,
+  payMint: string,
+  payAmount: bigint,
+): boolean {
   if (changes.authority.length > 0) return false
   if (payMint !== SOL.mint && changes.sol.swap < 0n) return false
-  return changes.tokens.every((t) => t.change >= 0n || t.mint === payMint)
+  if (!changes.tokens.every((t) => t.change >= 0n || t.mint === payMint)) return false
+  let paid = payMint === SOL.mint ? -changes.sol.swap : 0n
+  for (const t of changes.tokens) if (t.mint === payMint) paid -= t.change
+  return paid <= payAmount
 }
 
 /** Why a Simulation failed, in the words the Review uses. */
@@ -190,18 +198,26 @@ const asRecord = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : null
 
+/** The program that failed first: the one that raised the error, before its callers. */
+function firstFailed(logs: readonly string[]): string | null {
+  for (const line of logs) {
+    const failed = /^Program (\S+) failed: /.exec(line)
+    if (failed) return failed[1]!
+  }
+  return null
+}
+
 /** Solana's transaction error and the program log, in plain words. */
 export function explainFailure(err: unknown, logs: readonly string[]): SimulationFailure {
   const text = logs.join('\n')
   if (err === 'BlockhashNotFound') return { kind: 'expired-blockhash' }
   if (err === 'InsufficientFundsForFee' || asRecord(err)?.InsufficientFundsForRent !== undefined)
     return { kind: 'not-enough-sol' }
-  if (/SlippageToleranceExceeded|0x1771\b/.test(text)) return { kind: 'minimum-not-met' }
   if (/insufficient lamports/i.test(text)) return { kind: 'not-enough-sol' }
   const instruction = asRecord(err)?.InstructionError
   if (Array.isArray(instruction)) {
     const custom = asRecord(instruction[1])?.Custom
-    if (custom === SLIPPAGE_EXCEEDED && text.includes(JUPITER_PROGRAM))
+    if (custom === SLIPPAGE_EXCEEDED && firstFailed(logs) === JUPITER_PROGRAM)
       return { kind: 'minimum-not-met' }
     if (custom === TOKEN_INSUFFICIENT_FUNDS && /Error: insufficient funds/i.test(text))
       return { kind: 'not-enough-token' }

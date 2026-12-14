@@ -14,6 +14,15 @@ export type {
 
 /** Lamports a 165-byte token account holds to be rent-exempt. */
 export const TOKEN_ACCOUNT_RENT = 2_039_280n
+/**
+ * Lamports a Token-2022 account holds to be rent-exempt. Its size depends on the mint's
+ * extensions, so this reserves for 512 bytes, more than any common set needs:
+ * (128 + 512) bytes × 6,960 lamports.
+ */
+export const TOKEN_2022_ACCOUNT_RENT = 4_454_400n
+
+const accountRent = (token: Token) =>
+  token.token2022 ? TOKEN_2022_ACCOUNT_RENT : TOKEN_ACCOUNT_RENT
 
 const DOLLARS = new Set([USDC.mint, USDT.mint])
 
@@ -42,12 +51,12 @@ export interface Sizing {
 /**
  * The SOL a Swap needs besides its Pay amount: the Network fee, the Priority fee, Rent for the
  * wrapped SOL account Jupiter opens and closes when SOL is on either side, and Rent for a
- * Receive token account the wallet doesn't have yet.
+ * Receive token account the wallet doesn't have yet, by its token program.
  */
 function solNeeded({ holdings, pay, receive, priorityFee }: Sizing): bigint {
   let rent = 0n
   if (pay.mint === SOL.mint || receive.mint === SOL.mint) rent += TOKEN_ACCOUNT_RENT
-  if (!hasAccount(holdings, receive.mint)) rent += TOKEN_ACCOUNT_RENT
+  if (!hasAccount(holdings, receive.mint)) rent += accountRent(receive)
   return NETWORK_FEE + priorityFee + rent
 }
 
