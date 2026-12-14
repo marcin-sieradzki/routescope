@@ -16,9 +16,13 @@ import {
   DialogTitle,
 } from '@ui-sdk/react/dialog'
 import type { RefObject } from 'react'
+import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { Side, Token } from '../flow/quote-loop.ts'
 import type { TokenPickerState } from '../flow/token-picker.ts'
+import type { WalletState } from '../flow/wallet.ts'
+import { balanceByMint } from '../flow/wallet-summary.ts'
+import { formatUnits } from './format.ts'
 import { TokenMark } from './TokenMark.tsx'
 import type { TokenChoice } from './TokenPicker.tsx'
 
@@ -55,7 +59,27 @@ function Tag({ tone, children }: { tone: 'warn' | 'muted'; children: string }) {
   )
 }
 
-function TokenRow({ token, current }: { token: Token; current: boolean }) {
+function RowBalance({ wallet, token }: { wallet: StoreApi<WalletState>; token: Token }) {
+  const holdings = useStore(wallet, (s) => s.balances.holdings)
+  const amount = balanceByMint(holdings, token.mint)
+  if (!amount) return null
+  return (
+    <span className="flex-none text-right font-number text-[13px]">
+      <span className="sr-only">Balance </span>
+      {formatUnits(amount, token.decimals)}
+    </span>
+  )
+}
+
+function TokenRow({
+  token,
+  current,
+  wallet,
+}: {
+  token: Token
+  current: boolean
+  wallet?: StoreApi<WalletState>
+}) {
   return (
     <CommandItem
       value={token.mint}
@@ -74,6 +98,7 @@ function TokenRow({ token, current }: { token: Token; current: boolean }) {
         </span>
         <span className="block font-number text-[11px] text-muted">{short(token.mint)}</span>
       </span>
+      {wallet && <RowBalance wallet={wallet} token={token} />}
     </CommandItem>
   )
 }
@@ -144,7 +169,12 @@ function TokenSearch({
           <CommandGroup className="flex flex-col gap-0.5">
             <CommandGroupLabel className="sr-only">Listed tokens</CommandGroupLabel>
             {listed.map((token) => (
-              <TokenRow key={token.mint} token={token} current={token.mint === current.mint} />
+              <TokenRow
+                key={token.mint}
+                token={token}
+                current={token.mint === current.mint}
+                wallet={choice.wallet}
+              />
             ))}
           </CommandGroup>
         )}
@@ -154,7 +184,12 @@ function TokenSearch({
               From Jupiter
             </CommandGroupLabel>
             {found.map((token) => (
-              <TokenRow key={token.mint} token={token} current={token.mint === current.mint} />
+              <TokenRow
+                key={token.mint}
+                token={token}
+                current={token.mint === current.mint}
+                wallet={choice.wallet}
+              />
             ))}
           </CommandGroup>
         )}

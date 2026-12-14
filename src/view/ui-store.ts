@@ -7,6 +7,11 @@ interface UiState {
   /** The person picked a theme, so the system's no longer applies. */
   themeChosen: boolean
   chooseTheme(theme: Theme): void
+  /** The connect dialog, opened from the header or the swap card. */
+  connectOpen: boolean
+  /** The connect dialog has opened once, so it stays mounted to animate out. */
+  connectUsed: boolean
+  setConnectOpen(open: boolean): void
 }
 
 const first =
@@ -19,6 +24,11 @@ export const useUi = create<UiState>()((set) => ({
     keepTheme(theme)
     showTheme(theme)
     set({ theme, themeChosen: true })
+  },
+  connectOpen: false,
+  connectUsed: false,
+  setConnectOpen(open) {
+    set(open ? { connectOpen: true, connectUsed: true } : { connectOpen: false })
   },
 }))
 

@@ -5,6 +5,7 @@ import '@fontsource/familjen-grotesk/latin-600.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import '@fontsource/jetbrains-mono/latin-500.css'
 import './view/styles.css'
+import { getWallets } from '@wallet-standard/app'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { systemClock } from './clock.ts'
@@ -14,7 +15,14 @@ import { wire } from './wire.ts'
 
 // Jupiter is called straight from the browser, keyless (ADR 0007); `fetch` is bound so the
 // budget can call it detached from `window`.
-const { quotes, tokens } = wire({ fetch: window.fetch.bind(window), clock: systemClock })
+// The RPC proxy is always called at its absolute URL (ADR 0011).
+const { quotes, tokens, wallet } = wire({
+  fetch: window.fetch.bind(window),
+  clock: systemClock,
+  rpcUrl: new URL('/api/rpc', location.origin).href,
+  wallets: getWallets(),
+  storage: localStorage,
+})
 // The Quote loop pauses while the tab is hidden or the browser is offline (ADR 0007).
 quotes.setVisible(document.visibilityState === 'visible')
 quotes.setOnline(navigator.onLine)
@@ -24,11 +32,17 @@ document.addEventListener('visibilitychange', () =>
 window.addEventListener('online', () => quotes.setOnline(true))
 window.addEventListener('offline', () => quotes.setOnline(false))
 quotes.start()
+wallet.start()
 followSystemTheme()
-const choice = { tokens, choose: quotes.chooseToken }
+const choice = { tokens, choose: quotes.chooseToken, wallet: wallet.store }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App quotes={quotes.store} choice={choice} setPayAmount={quotes.setPayAmount} />
+    <App
+      quotes={quotes.store}
+      wallet={wallet.store}
+      choice={choice}
+      setPayAmount={quotes.setPayAmount}
+    />
   </StrictMode>,
 )

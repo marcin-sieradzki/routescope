@@ -1,13 +1,19 @@
 import { Button } from '@ui-sdk/react/button'
 import { lazy, Suspense, useRef, useState } from 'react'
+import type { StoreApi } from 'zustand'
 import type { Side, Token } from '../flow/quote-loop.ts'
 import type { TokenPicker as TokenPickerFlow } from '../flow/token-picker.ts'
+import type { WalletState } from '../flow/wallet.ts'
 import { TokenMark } from './TokenMark.tsx'
 
-/** What the swap card hands the token picker: the search and the Quote loop's `chooseToken`. */
+/**
+ * What the swap card hands the token picker: the search, the Quote loop's `chooseToken`, and the
+ * wallet, whose balances the rows show once connected.
+ */
 export interface TokenChoice {
   tokens: TokenPickerFlow
   choose(side: Side, token: Token): void
+  wallet?: StoreApi<WalletState>
 }
 
 const loadDialog = () => import('./TokenPickerDialog.tsx')

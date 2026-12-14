@@ -17,6 +17,10 @@ Words used here: [GLOSSARY.md](GLOSSARY.md). All decisions: [docs/adr](docs/adr)
 
 Routescope uses Jupiter's Metis router only, because it is the one that shows its Route and can be limited to a single DEX. So it does not get RFQ market-maker prices (sometimes slightly better), gasless swaps or Jupiter's own transaction landing.
 
+## Wallets
+
+Wallets are found through Wallet Standard (`@wallet-standard/app`), not a wallet-adapter React context ([ADR 0008](docs/adr/0008-wallet-standard-directly.md)). Every wallet with `solana:signAndSendTransaction` is listed, Phantom first. The last connected wallet's name is kept in localStorage (`routescope:wallet`) and reconnected with `standard:connect` `{ silent: true }` on the next visit; switching account in the wallet re-reads balances and re-quotes for the new Quote taker. Balances are SOL plus the token accounts of both token programs, read through the proxy; the USD total prices SOL and held Listed tokens through Jupiter's Price v3 at the lowest priority. On a phone with no wallet, the connect dialog offers "Open in Phantom", Phantom's browse deep link.
+
 ## The RPC proxy
 
 `POST /api/rpc` ([api/rpc.ts](api/rpc.ts)) passes JSON-RPC to Helius with `HELIUS_API_KEY`, which lives only in Vercel's environment and never reaches the browser ([ADR 0011](docs/adr/0011-the-rpc-proxy.md)). It forwards only `getBalance`, `getTokenAccountsByOwner` (Token and Token-2022 programs), `getMultipleAccounts` (at most 100 keys), `simulateTransaction`, `getSignatureStatuses` (at most 10), `getBlockHeight` and `getRecentPrioritizationFees`; bodies up to 16 KB and batches up to 5 calls; from the production domain, this deployment's own Vercel URLs and localhost; and at most 120 requests per 60 s per IP in each warm instance. Upstream text is passed on with the key scrubbed out.
