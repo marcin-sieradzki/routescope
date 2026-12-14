@@ -126,6 +126,16 @@ describe('?demo, wired end to end', () => {
     expect(card).toContain('You receive 289,928.03')
   })
 
+  it('asks Jupiter again on "Review swap" rather than reusing a Recorded quote as live', async () => {
+    const app = await boot('fails', true)
+    expect(app.quotes.store.getState().quote?.recorded).toBeDefined()
+    const builds = () => app.urls.filter((url) => url.includes('/swap/v2/build')).length
+    const before = builds()
+    app.openReview()
+    await app.clock.advance(3000)
+    expect(builds()).toBe(before + 1)
+  })
+
   it('outside demo, with Jupiter failing, shows no Recorded quote', async () => {
     const { quotes, wallet, mode } = await boot('fails', false)
     expect(mode).toBe('live')

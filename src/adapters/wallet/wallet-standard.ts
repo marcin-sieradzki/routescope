@@ -38,8 +38,11 @@ export interface WalletPort {
   /** `silent` connects only if the wallet already allowed this site, without a prompt. */
   connect(name: string, options?: { silent?: boolean }): Promise<ConnectAnswer>
   disconnect(): Promise<void>
-  /** Signs and sends serialized transaction bytes; the signature comes back in base58. */
-  signAndSend(transaction: Uint8Array): Promise<SendAnswer>
+  /**
+   * Signs and sends serialized transaction bytes from `from`, the account they were built for;
+   * the signature comes back in base58. Refused if the wallet has switched to another account.
+   */
+  signAndSend(transaction: Uint8Array, from: string): Promise<SendAnswer>
 }
 
 const CONNECT = 'standard:connect'
@@ -47,6 +50,7 @@ const DISCONNECT = 'standard:disconnect'
 const EVENTS = 'standard:events'
 const SIGN_AND_SEND = 'solana:signAndSendTransaction'
 const MAINNET = 'solana:mainnet'
+const SWITCHED = 'The wallet switched to another account. Review the swap again.'
 
 interface ConnectFeature {
   connect(input?: { silent?: boolean }): Promise<{ accounts: readonly WalletAccount[] }>
@@ -186,9 +190,10 @@ export function createWalletStandard({
       }
     },
 
-    async signAndSend(transaction) {
+    async signAndSend(transaction, from) {
       if (!connected) return { kind: 'failed', message: 'No wallet connected' }
       const { wallet, account } = connected
+      if (account.address !== from) return { kind: 'failed', message: SWITCHED }
       try {
         const [output] = await feature<SignAndSendFeature>(
           wallet,

@@ -16,15 +16,24 @@ import { SwapCard } from './view/SwapCard.tsx'
 import { wire } from './wire.ts'
 
 const ALICE = '6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi'
+const BOB = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'
 const LAST_VALID = forWallet.response.body.blockhashWithMetadata.lastValidBlockHeight
 
-function phantom(signature: Uint8Array | null = null): Wallet {
-  const account: WalletAccount = {
-    address: ALICE,
-    publicKey: new Uint8Array(32),
-    chains: ['solana:mainnet'],
-    features: ['solana:signAndSendTransaction'],
-  }
+type ChangeListener = (properties: { accounts?: readonly WalletAccount[] }) => void
+
+const accountOf = (address: string): WalletAccount => ({
+  address,
+  publicKey: new Uint8Array(32),
+  chains: ['solana:mainnet'],
+  features: ['solana:signAndSendTransaction'],
+})
+
+/** Phantom, whose person can switch to another account through `switchTo`. */
+function phantom(
+  signature: Uint8Array | null = null,
+  listeners = new Set<ChangeListener>(),
+): Wallet {
+  const account = accountOf(ALICE)
   return {
     version: '1.0.0',
     name: 'Phantom',
@@ -33,6 +42,13 @@ function phantom(signature: Uint8Array | null = null): Wallet {
     accounts: [account],
     features: {
       'standard:connect': { version: '1.0.0', connect: async () => ({ accounts: [account] }) },
+      'standard:events': {
+        version: '1.0.0',
+        on(_event: 'change', listener: ChangeListener) {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      },
       'solana:signAndSendTransaction': {
         version: '1.0.0',
         supportedTransactionVersions: [0],
@@ -158,5 +174,30 @@ describe('"Review swap", wired end to end', () => {
     })
     expect(storage.items.has(`routescope:recent-swaps:${ALICE}`)).toBe(true)
     expect(methods.filter((m) => m === 'getBalance').length).toBe(reads + 1)
+  })
+
+  it('closes the Review when Phantom switches to another account', async () => {
+    const clock = fakeClock()
+    const { fetch } = savedNetwork()
+    const listeners = new Set<ChangeListener>()
+    unregister.push(getWallets().register(phantom(null, listeners)))
+    const app = wire({
+      fetch,
+      clock,
+      rpcUrl: PROXY,
+      wallets: getWallets(),
+      storage: memoryStorage(),
+    })
+    app.wallet.start()
+    await app.wallet.store.getState().connect('Phantom')
+    app.quotes.start()
+    await clock.advance(2200)
+    app.openReview()
+    await vi.waitFor(() => expect(app.review.store.getState().status).toBe('ready'))
+    app.quotes.stop()
+
+    for (const listener of listeners) listener({ accounts: [accountOf(BOB)] })
+    expect(app.wallet.store.getState().account?.address).toBe(BOB)
+    expect(app.review.store.getState().status).toBe('closed')
   })
 })

@@ -210,6 +210,8 @@ export function wire(wiring: Wiring): {
     if (state.account?.address !== before.account?.address) {
       quotes.setTaker(state.account?.address ?? PLACEHOLDER_TAKER)
       recentSwaps.setWallet(state.account?.address ?? null)
+      // The Review was built for the old account: it closes, and opens again for the new one.
+      review.store.getState().close()
     }
     if (state.balances.holdings !== before.balances.holdings)
       quotes.watchPrices(priceMintsFor(state.balances.holdings))
@@ -232,7 +234,8 @@ export function wire(wiring: Wiring): {
       const state = quotes.store.getState()
       const account = wallet.store.getState().account
       if (!account || !canReview(state)) return
-      review.open({ ...state, live: true }, account.address)
+      // A Recorded quote is never reused as live (ADR 0009).
+      review.open({ ...state, live: !state.quote?.recorded }, account.address)
     },
   }
 }

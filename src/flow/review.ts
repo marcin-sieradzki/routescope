@@ -33,10 +33,15 @@ export interface ReviewQuoteSource {
   ): Promise<QuoteAnswer>
 }
 
-/** What signing needs from the Wallet port: Wallet Standard or the Demo wallet (ADR 0003, 0009). */
+/**
+ * What signing needs from the Wallet port: Wallet Standard or the Demo wallet (ADR 0003, 0009).
+ * `from` is the account the transaction was built for; the port refuses if the wallet has since
+ * switched to another.
+ */
 export interface Signer {
   signAndSend(
     transaction: Uint8Array,
+    from: string,
   ): Promise<
     { kind: 'sent'; signature: string } | { kind: 'rejected' } | { kind: 'failed'; message: string }
   >
@@ -94,7 +99,8 @@ export const SIGNED_STATUSES: readonly ReviewStatus[] = [
   'landed-failed',
 ]
 
-export type ReviewProblem = 'rpc' | 'jupiter' | 'no-route' | 'transfer-fee'
+/** `build`: the Built transaction could not be assembled (web3.js didn't load, or it was too big). */
+export type ReviewProblem = 'rpc' | 'jupiter' | 'no-route' | 'build' | 'transfer-fee'
 
 export interface SimulationReport {
   slot: number | null
@@ -119,6 +125,8 @@ export interface ReviewState {
   nothingElse: boolean
   failure: SimulationFailure | null
   problem: ReviewProblem | null
+  /** The mint of the Token-2022 transfer-fee token a `refused` Review names. */
+  refusedMint: string | null
   /** A rebuild changed the Minimum received: "Updated quote". */
   updated: boolean
   /** The Minimum received the person last pressed for; signing a lower one needs a fresh press. */
@@ -175,6 +183,7 @@ const CLOSED = {
   nothingElse: false,
   failure: null,
   problem: null,
+  refusedMint: null,
   updated: false,
   acceptedMinimum: null,
   sent: null,
@@ -287,9 +296,9 @@ export function createReviewFlow({
       let answer: QuoteAnswer
       try {
         answer = await quoteFor(signal)
-      } catch (error) {
-        if (signal.aborted) return
-        throw error
+      } catch {
+        if (stale() || signal.aborted) return
+        return unavailable('jupiter')
       }
       if (stale()) return
       if (answer.kind !== 'quote') return failedQuote(answer)
@@ -310,7 +319,13 @@ export function createReviewFlow({
           ),
         },
       }
-    const built = await chain.build(quote)
+    let built: BuiltTransaction
+    try {
+      built = await chain.build(quote)
+    } catch {
+      if (stale()) return
+      return unavailable('build')
+    }
     if (stale()) return
     const { networkFee, priorityFee: priority } = fees(quote)
     const before = store.getState()
@@ -329,8 +344,8 @@ export function createReviewFlow({
       acceptedMinimum: accepted === null || next > accepted ? next : accepted,
     })
 
-    const mints = [pay.mint, receive.mint].filter((m) => !built.writable.includes(m))
-    const read = [...built.writable, ...mints]
+    // Both mints, after the writable accounts, even when the Built transaction writes one.
+    const read = [...built.writable, pay.mint, receive.mint]
     let states: RpcAnswer<(AccountState | null)[]>
     let blockHeight: RpcAnswer<number>
     let simulation: RpcAnswer<Simulation>
@@ -342,21 +357,26 @@ export function createReviewFlow({
       ])
       if (stale()) return
       if (blockHeight.kind === 'ok') height = { value: blockHeight.value, at: clock.now() }
-      if (states.kind !== 'ok') return unavailable()
+      if (states.kind !== 'ok') return unavailable('rpc')
       beforeStates = states.value
       const mintStates = beforeStates.slice(built.writable.length)
-      if (mintStates.some(chargesTransferFee)) {
+      const fee = mintStates.findIndex(chargesTransferFee)
+      if (fee >= 0) {
         halt()
-        store.setState({ status: 'refused', problem: 'transfer-fee' })
+        store.setState({
+          status: 'refused',
+          problem: 'transfer-fee',
+          refusedMint: read[built.writable.length + fee]!,
+        })
         return
       }
       simulation = await chain.simulate(built, built.writable, { signal })
-    } catch (error) {
-      if (signal.aborted) return
-      throw error
+    } catch {
+      if (stale() || signal.aborted) return
+      return unavailable('rpc')
     }
     if (stale()) return
-    if (simulation.kind !== 'ok') return unavailable()
+    if (simulation.kind !== 'ok') return unavailable('rpc')
     inFlight = null
     const { err, logs, accounts, unitsConsumed } = simulation.value
     const report = { slot: simulation.slot ?? null, unitsConsumed, logs }
@@ -387,9 +407,9 @@ export function createReviewFlow({
     }
     planNext(dueAt(quote, quotedAt))
 
-    function unavailable() {
+    function unavailable(problem: ReviewProblem) {
       inFlight = null
-      store.setState({ status: 'unavailable', problem: 'rpc' })
+      store.setState({ status: 'unavailable', problem })
       planNext(clock.now() + RETRY_MS)
     }
   }
@@ -411,12 +431,14 @@ export function createReviewFlow({
       const state = get()
       const { built, quote, pay, receive } = state
       if (!canSign(state) || !built || !quote || !pay || !receive) return
+      // Only what was built for the wallet the Review opened for.
+      if (built.quote.taker !== wallet) return
       // Never rebuild after Sign: the person signs what they reviewed.
       halt()
       const mine = round
       const from = wallet
       set({ status: 'signing' })
-      void signer.signAndSend(built.bytes).then((answer) => {
+      void signer.signAndSend(built.bytes, from).then((answer) => {
         const here = mine === round
         if (answer.kind === 'rejected') {
           if (here) set({ status: 'rejected' })
@@ -451,6 +473,8 @@ export function createReviewFlow({
       })
     },
     close() {
+      // Until the wallet answers, the Review stays: reopening it could sign the Swap twice.
+      if (get().status === 'signing') return
       halt()
       input = null
       set(CLOSED)
@@ -473,7 +497,7 @@ export function createReviewFlow({
   return {
     store,
     open(next, address) {
-      if (!next.payAmount) return
+      if (!next.payAmount || store.getState().status === 'signing') return
       halt()
       input = next
       wallet = address

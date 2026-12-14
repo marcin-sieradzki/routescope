@@ -10,7 +10,7 @@ import { createJupiter } from './adapters/jupiter/jupiter.ts'
 import { replay } from './adapters/jupiter/replay.ts'
 import { createRpc } from './adapters/rpc/rpc.ts'
 import * as build from './adapters/solana/build.ts'
-import { createSolanaChain } from './adapters/solana/chain.ts'
+import { createSolanaChain, type Chain } from './adapters/solana/chain.ts'
 import { readComputeBudget } from './model/priority-fee.ts'
 import { Priority, type Quote, type QuoteAnswer, type QuoteRequest } from './model/quote.ts'
 import { SOL, USDC, type Token } from './model/tokens.ts'
@@ -103,15 +103,18 @@ async function setup({
   clock = fakeClock(),
   proxy = fakeProxy(),
   next,
+  wrap = (chain) => chain,
 }: {
   clock?: FakeClock
   proxy?: ReturnType<typeof fakeProxy>
   next?: () => Quote | QuoteAnswer
+  /** Changes what the chain does, around the real one. */
+  wrap?: (chain: Chain) => Chain
 } = {}) {
   const quote = await savedQuote()
   const jupiter = fakeJupiter(next ?? (() => quote))
   // web3.js, already loaded, so each step settles in one tick of the fake clock.
-  const chain = createSolanaChain({ rpc: proxy.rpc, load: async () => build })
+  const chain = wrap(createSolanaChain({ rpc: proxy.rpc, load: async () => build }))
   const priorityFee = createPriorityFeeFlow({ source: chain, clock })
   const recent = createRecentSwaps({ chain, storage: memoryStorage(), clock })
   const wallet = { signAndSend: async () => ({ kind: 'rejected' }) as const }
@@ -219,10 +222,102 @@ describe('the Review, on a fake RPC', () => {
     const { clock, review, input } = await setup({ proxy })
     review.open(input({ pay: USDC, receive: feeToken }), ALICE)
     await clock.advance(0)
-    expect(review.store.getState()).toMatchObject({ status: 'refused', problem: 'transfer-fee' })
+    expect(review.store.getState()).toMatchObject({
+      status: 'refused',
+      problem: 'transfer-fee',
+      refusedMint: feeToken.mint,
+    })
     expect(methods(proxy.calls)).not.toContain('simulateTransaction')
     await clock.advance(60_000)
     expect(review.store.getState().status).toBe('refused')
+  })
+
+  it('reads both mints even when the Built transaction writes one, and refuses a fee token', async () => {
+    const proxy = fakeProxy()
+    const feeToken: Token = {
+      symbol: 'FEE',
+      name: 'Fee token',
+      mint: 'FeeTokenCqk7j9ue8XDsjxq8zxqkyyvDKA8fNYSNSPJa',
+      decimals: 6,
+      token2022: true,
+    }
+    const [usdcMint, , feeMint] = mints.response.body.result.value
+    // The writable accounts, the fee token's mint among them, then the two mints.
+    const accounts = structuredClone(before) as typeof before
+    const states = accounts.response.body.result.value as unknown[]
+    states.splice(-2, 2, feeMint, usdcMint, feeMint)
+    proxy.state.accounts = accounts
+    const { clock, review, input } = await setup({
+      proxy,
+      wrap: (chain) => ({
+        ...chain,
+        async build(quote) {
+          const built = await chain.build(quote)
+          return { ...built, writable: [...built.writable, feeToken.mint] }
+        },
+      }),
+    })
+    review.open(input({ pay: USDC, receive: feeToken }), ALICE)
+    await clock.advance(0)
+    const read = proxy.calls.find((c) => c.method === 'getMultipleAccounts')!
+    expect((read.params[0] as string[]).slice(-3)).toEqual([
+      feeToken.mint,
+      USDC.mint,
+      feeToken.mint,
+    ])
+    expect(review.store.getState()).toMatchObject({ status: 'refused', refusedMint: feeToken.mint })
+  })
+
+  it('says the transaction could not be built, and tries again', async () => {
+    let failures = 1
+    const { clock, review, input } = await setup({
+      wrap: (chain) => ({
+        ...chain,
+        async build(quote) {
+          if (failures-- > 0) throw new Error('Failed to fetch dynamically imported module')
+          return chain.build(quote)
+        },
+      }),
+    })
+    review.open(input(), ALICE)
+    await clock.advance(0)
+    expect(review.store.getState()).toMatchObject({ status: 'unavailable', problem: 'build' })
+    await clock.advance(5000)
+    expect(review.store.getState().status).toBe('ready')
+  })
+
+  it('says Jupiter is unavailable when asking it throws, and tries again', async () => {
+    const quote = await savedQuote()
+    let failures = 1
+    const { clock, review, input } = await setup({
+      next: () => {
+        if (failures-- > 0) throw new Error('boom')
+        return quote
+      },
+    })
+    review.open(input({ quotedAt: clock.now() - 30_000 }), ALICE)
+    await clock.advance(0)
+    expect(review.store.getState()).toMatchObject({ status: 'unavailable', problem: 'jupiter' })
+    await clock.advance(5000)
+    expect(review.store.getState().status).toBe('ready')
+  })
+
+  it('reads a Simulation that throws as "RPC unavailable", and tries again', async () => {
+    let failures = 1
+    const { clock, review, input } = await setup({
+      wrap: (chain) => ({
+        ...chain,
+        async simulate(...args) {
+          if (failures-- > 0) throw new TypeError('Cannot read properties of undefined')
+          return chain.simulate(...args)
+        },
+      }),
+    })
+    review.open(input(), ALICE)
+    await clock.advance(0)
+    expect(review.store.getState()).toMatchObject({ status: 'unavailable', problem: 'rpc' })
+    await clock.advance(5000)
+    expect(review.store.getState().status).toBe('ready')
   })
 })
 

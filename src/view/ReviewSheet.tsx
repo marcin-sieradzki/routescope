@@ -300,9 +300,9 @@ function Failure({ state }: { state: ReviewState }) {
 }
 
 function Notes({ state }: { state: ReviewState }) {
-  const { status, problem, pay, receive } = state
+  const { status, problem, pay, receive, refusedMint } = state
   const unverified = [pay, receive].filter((t): t is Token => Boolean(t?.unverified))
-  const refused = [pay, receive].find((t) => t?.token2022) ?? receive
+  const refused = refusedMint ? tokenFor(refusedMint, state) : null
   return (
     <>
       {unverified.map((token) => (
@@ -322,17 +322,20 @@ function Notes({ state }: { state: ReviewState }) {
           className="m-0 rounded-2xl border border-line bg-well px-3.5 py-3 text-[13px]"
         >
           <span className="font-semibold text-warn">Can’t review this swap. </span>
-          {refused?.symbol} charges a fee on every transfer, so its Minimum received would be wrong.
-          Routescope quotes it, but won’t ask you to sign it.
+          {refused?.symbol ?? (refusedMint && short(refusedMint))} charges a fee on every transfer,
+          so its Minimum received would be wrong. Routescope quotes it, but won’t ask you to sign
+          it.
         </p>
       )}
       {status === 'unavailable' && (
         <p role="status" className="m-0 text-[13px] text-muted">
           {problem === 'rpc'
             ? 'RPC unavailable: can’t check the transaction right now. Retrying…'
-            : problem === 'no-route'
-              ? 'No route for this pair or size right now. Retrying…'
-              : 'Can’t reach Jupiter for a new quote. Retrying…'}
+            : problem === 'build'
+              ? 'Couldn’t build the transaction. Retrying…'
+              : problem === 'no-route'
+                ? 'No route for this pair or size right now. Retrying…'
+                : 'Can’t reach Jupiter for a new quote. Retrying…'}
         </p>
       )}
       {status === 'paused' && (
@@ -607,7 +610,8 @@ export default function ReviewSheet({
           </DialogTitle>
           <DialogClose
             aria-label="Close"
-            className="grid size-11 flex-none place-items-center rounded-full border border-line bg-chip text-text"
+            disabled={state.status === 'signing'}
+            className="grid size-11 flex-none place-items-center rounded-full border border-line bg-chip text-text disabled:opacity-60"
           >
             <svg
               width="16"
@@ -625,7 +629,10 @@ export default function ReviewSheet({
         <Notes state={state} />
         {state.status !== 'refused' && <Steps state={state} demo={demo} />}
         <Failure state={state} />
-        {state.status !== 'failed' && <Changes state={state} demo={demo} />}
+        {/* Only Balance changes from the Simulation of what is signed now, never an older one. */}
+        {(state.status === 'ready' || SIGNED_STATUSES.includes(state.status)) && (
+          <Changes state={state} demo={demo} />
+        )}
         <Outcome state={state} demo={demo} />
         {demoOutcome && <DemoOutcomeControl control={demoOutcome} status={state.status} />}
         <MainButton state={state} />

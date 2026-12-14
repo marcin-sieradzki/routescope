@@ -76,13 +76,16 @@ function fakeProxy() {
 /** A Wallet port that answers each `signAndSend` when the test says so. */
 function fakeWallet() {
   const signed: Uint8Array[] = []
+  const from: string[] = []
   let answer: (value: SendAnswer) => void = () => {}
   return {
     signed,
+    from,
     answer: (value: SendAnswer) => answer(value),
     port: {
-      signAndSend(bytes: Uint8Array) {
+      signAndSend(bytes: Uint8Array, account: string) {
         signed.push(bytes)
+        from.push(account)
         return new Promise<SendAnswer>((resolve) => (answer = resolve))
       },
     },
@@ -296,14 +299,27 @@ describe('signing and sending the Swap', () => {
     })
   })
 
-  it('keeps a Swap the wallet sent after the Review was closed', async () => {
+  it('stays open while the wallet is asked, so the Swap cannot be signed twice', async () => {
     const t = await setup()
     await signed(t)
     t.review.store.getState().close()
+    t.review.open(t.input, ALICE)
+    await t.clock.advance(0)
+    t.review.store.getState().sign()
+    expect(t.review.store.getState().status).toBe('signing')
+    expect(t.wallet.signed).toHaveLength(1)
+
     t.wallet.answer({ kind: 'sent', signature: SIGNATURE })
     await t.clock.advance(0)
+    t.review.store.getState().close()
     expect(t.review.store.getState().status).toBe('closed')
     expect(t.recent.store.getState().swaps[0]!.signature).toBe(SIGNATURE)
+  })
+
+  it('asks the wallet to sign only from the account the Swap was built for', async () => {
+    const t = await setup()
+    await signed(t)
+    expect(t.wallet.from).toEqual([ALICE])
   })
 })
 

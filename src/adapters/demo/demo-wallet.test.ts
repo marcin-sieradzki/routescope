@@ -57,11 +57,11 @@ describe('the Demo wallet, as a Wallet port', () => {
 
   it('answers a send with a pretend base58 signature and sends nothing', async () => {
     const demo = createDemoWallet({ address: PLACEHOLDER, random: (bytes) => bytes.fill(7) })
-    const answer = await demo.signAndSend(new Uint8Array([1, 2, 3]))
+    const answer = await demo.signAndSend(new Uint8Array([1, 2, 3]), PLACEHOLDER)
     expect(answer.kind).toBe('sent')
     if (answer.kind !== 'sent') return
     expect(answer.signature).toMatch(/^[1-9A-HJ-NP-Za-km-z]{80,90}$/)
     await demo.disconnect()
-    expect((await demo.signAndSend(new Uint8Array([1]))).kind).toBe('failed')
+    expect((await demo.signAndSend(new Uint8Array([1]), PLACEHOLDER)).kind).toBe('failed')
   })
 })

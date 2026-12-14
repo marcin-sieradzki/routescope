@@ -226,7 +226,7 @@ describe('Wallet port on Wallet Standard', () => {
     phantom.signsWith(new Uint8Array([0, 0, 1, 2, 255]))
 
     const transaction = new Uint8Array([9, 8, 7])
-    expect(await port.signAndSend(transaction)).toEqual({ kind: 'sent', signature: '11LiA' })
+    expect(await port.signAndSend(transaction, ALICE)).toEqual({ kind: 'sent', signature: '11LiA' })
     expect(phantom.sent).toEqual([{ transaction, chain: 'solana:mainnet', account: ALICE }])
   })
 
@@ -234,12 +234,24 @@ describe('Wallet port on Wallet Standard', () => {
     const phantom = fakeWallet('Phantom')
     register(phantom.wallet)
     const port = createWalletStandard({ wallets: getWallets() })
-    expect(await port.signAndSend(new Uint8Array([1]))).toEqual({
+    expect(await port.signAndSend(new Uint8Array([1]), ALICE)).toEqual({
       kind: 'failed',
       message: 'No wallet connected',
     })
     await port.connect('Phantom')
     phantom.rejectNextSend()
-    expect(await port.signAndSend(new Uint8Array([1]))).toEqual({ kind: 'rejected' })
+    expect(await port.signAndSend(new Uint8Array([1]), ALICE)).toEqual({ kind: 'rejected' })
+  })
+  it('refuses to sign once the wallet switched away from the account the Swap was built for', async () => {
+    const phantom = fakeWallet('Phantom')
+    register(phantom.wallet)
+    const port = createWalletStandard({ wallets: getWallets() })
+    await port.connect('Phantom')
+    phantom.switchTo(BOB)
+    expect(await port.signAndSend(new Uint8Array([1]), ALICE)).toEqual({
+      kind: 'failed',
+      message: 'The wallet switched to another account. Review the swap again.',
+    })
+    expect(phantom.sent).toEqual([])
   })
 })

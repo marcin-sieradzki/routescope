@@ -109,8 +109,9 @@ export function createDemoWallet({
       connected = false
       notify()
     },
-    async signAndSend(transaction) {
+    async signAndSend(transaction, from) {
       if (!connected) return { kind: 'failed', message: 'No wallet connected' }
+      if (from !== address) return { kind: 'failed', message: 'Not the Demo wallet’s account' }
       if (clock) await new Promise<void>((resolve) => clock.after(DEMO_APPROVAL_MS, resolve))
       if (outcome() === 'rejected') return { kind: 'rejected' }
       const signature = base58(random(new Uint8Array(64)))
