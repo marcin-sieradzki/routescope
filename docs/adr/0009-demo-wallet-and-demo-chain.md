@@ -1,0 +1,7 @@
+# Demo is a Demo wallet and a Demo chain; Quotes stay live
+
+Recruiters and reviewers without a funded Phantom must see every feature, so the demo replaces only what needs money: the Demo wallet (a fixed placeholder address holding about 6,000 SOL and 50,000 USDC, so the 250 and 5,000 SOL sizes can be reviewed) and the Demo chain, which derives the Simulation, Balance changes, signature and Confirmation from the Quote, with realistic delays, and produces the Demo outcome the person picked (success, Minimum received not met, rejected in the wallet, Expired). Quotes and Routes stay live from Jupiter; when Jupiter cannot answer, the demo falls back to Recorded quotes from the Captures, labelled with their date.
+
+Demo is entered from "Try the demo wallet" or the `?demo` URL (read once at boot, kept in the URL), opens on 5,000 SOL to USDC so the first screen shows a Split, and is left through "Leave demo". A "Demo, nothing is sent" banner stays on screen; the Review's checks say they are derived from the Quote, not a mainnet Simulation; there is no Solscan link, only "Demo: no transaction on-chain". The demo never calls the RPC proxy, so it spends no Helius credits, never touches an installed wallet, and keeps its balances and Recent swaps in memory only.
+
+Rejected: simulating demo Swaps on mainnet as some well-funded public wallet. It would be real, but the balances shown would be a stranger's.

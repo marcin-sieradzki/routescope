@@ -1,0 +1,5 @@
+# The route diagram is hand-written SVG from a Route graph
+
+The Swap model turns Jupiter's route plan into a Route graph: nodes are tokens, edges are Steps with their Share of the whole Swap (Jupiter's per-Step bps are of that Step's own input, so a Hop's "100%" becomes the Share of the branch it continues). A pure layout function turns the graph and a width into geometry: a column per depth, Steps that skip a depth span the columns, band width proportional to Share with a minimum, labels that never overlap, and a stacked vertical layout under 480 px. The View draws it as SVG with a CSS stroke-dashoffset flow, played when the Route's shape changes (not on every refresh) and still under `prefers-reduced-motion`. The same graph is also rendered as a list for screen readers. Single-DEX alternatives are rows of text beside it ("Whirlpool only: 0.2% less"), not extra bands. A Route through one Pool has its own designed state, since small Swaps usually need no Split.
+
+No d3 or graph library: the shapes are few and known, and drawing them by hand is the point, as with the live market view's chart.
