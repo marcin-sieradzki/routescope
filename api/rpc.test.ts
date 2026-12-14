@@ -81,7 +81,7 @@ describe('RPC proxy handler', () => {
       'getTokenAccountsByOwner',
       [
         '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin',
-        { programId: 'TokenzQdBNbLqP5VEhdkAS5EjFLC1Uk3u7jTkKHntZo8' },
+        { programId: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' },
         { encoding: 'jsonParsed' },
       ],
     ],

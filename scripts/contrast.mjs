@@ -100,6 +100,18 @@ const checks = [
     (t) => [over(t['field-line'], well(t)), well(t)],
   ],
   ['text', 'warn on chip (Unverified tag, highlighted row)', (t) => [t.warn, chip(t)]],
+  ['text', 'pos on well (Review: balance gains)', (t) => [t.pos, well(t)]],
+  ['text', 'warn on well (Review: Authority change, Unverified token)', (t) => [t.warn, well(t)]],
+  [
+    'text',
+    'text-2 on chip over well (Review: program log)',
+    (t) => [t['text-2'], over(t.chip, well(t))],
+  ],
+  [
+    'graphic',
+    'warn on its 16% tint (Review: a check that failed)',
+    (t) => [t.warn, over([...t.warn.slice(0, 3), 0.16], t.solid)],
+  ],
   ['graphic', 'Route flow start on card', (t) => [t['flow-1'], t.solid]],
   ['graphic', 'Route flow end on card', (t) => [t['flow-2'], t.solid]],
   ['info', 'line on swap card (decorative edge)', (t) => [over(t.line, t.solid), t.solid]],

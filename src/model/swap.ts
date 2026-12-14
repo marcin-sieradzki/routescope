@@ -1,5 +1,6 @@
 // The swap card's numbers, from a Quote: pure, no I/O (ADR 0005). Amounts stay bigint base units
 // (ADR 0006); USD values and the rate are floats, for display only.
+import { priorityFeeOf, readComputeBudget, unitLimitOf } from './priority-fee.ts'
 import type { Quote } from './quote.ts'
 import { USDC, USDT, type Token } from './tokens.ts'
 
@@ -60,28 +61,29 @@ export function rate(
   return { receivePerPay: got / paid, payPerReceive: paid / got }
 }
 
-const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111'
 /** Solana's base fee for the one signature a Swap carries. */
 export const NETWORK_FEE = 5000n
 
-function littleEndian(bytes: Uint8Array): bigint {
-  let n = 0n
-  for (let i = bytes.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(bytes[i]!)
-  return n
-}
-
-/** Network fee and Priority fee in lamports; the Priority fee is the Quote's compute budget. */
-export function fees(quote: Quote): { networkFee: bigint; priorityFee: bigint } {
-  let limit = 0n
-  let microLamports = 0n
-  for (const ix of quote.instructions.computeBudgetInstructions) {
-    if (ix.programId !== COMPUTE_BUDGET) continue
-    const data = Uint8Array.from(atob(ix.data), (c) => c.charCodeAt(0))
-    if (data[0] === 2 && data.length >= 5) limit = littleEndian(data.subarray(1, 5))
-    if (data[0] === 3 && data.length >= 9) microLamports = littleEndian(data.subarray(1, 9))
-  }
-  const priorityFee = (limit * microLamports + 999_999n) / 1_000_000n
-  return { networkFee: NETWORK_FEE, priorityFee }
+/**
+ * Network fee and Priority fee in lamports. The Priority fee is the Quote's compute unit limit
+ * times `microLamportsPerCu` (the Settings level, ADR 0015), or times the price `/build` chose.
+ */
+export function fees(
+  quote: Quote,
+  microLamportsPerCu: bigint | null = null,
+): { networkFee: bigint; priorityFee: bigint } {
+  const { instructions } = quote
+  const budget = readComputeBudget(instructions.computeBudgetInstructions)
+  const price = microLamportsPerCu ?? budget.microLamportsPerCu ?? 0n
+  if (price === 0n) return { networkFee: NETWORK_FEE, priorityFee: 0n }
+  const count =
+    instructions.computeBudgetInstructions.length +
+    instructions.setupInstructions.length +
+    1 +
+    (instructions.cleanupInstruction ? 1 : 0) +
+    instructions.otherInstructions.length +
+    (instructions.tipInstruction ? 1 : 0)
+  return { networkFee: NETWORK_FEE, priorityFee: priorityFeeOf(unitLimitOf(budget, count), price) }
 }
 
 /** A typed amount in base units; null when it isn't one. Thousands commas are allowed. */

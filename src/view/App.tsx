@@ -1,7 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
+import type { PriorityFeeState } from '../flow/priority-fee.ts'
 import type { QuoteState } from '../flow/quote-loop.ts'
+import type { ReviewState } from '../flow/review.ts'
 import type { WalletState } from '../flow/wallet.ts'
 import { RoutePanel } from './RoutePanel.tsx'
 import { RouteStory } from './RouteStory.tsx'
@@ -13,6 +15,20 @@ import { WalletButton } from './WalletButton.tsx'
 import { WalletPanel } from './WalletPanel.tsx'
 
 const ConnectDialog = lazy(() => import('./ConnectDialog.tsx'))
+const ReviewSheet = lazy(() => import('./ReviewSheet.tsx'))
+
+/** Mounted from the first open on, so the sheet can animate out and its chunk loads on demand. */
+function Review({ review }: { review: StoreApi<ReviewState> }) {
+  const open = useStore(review, (s) => s.status !== 'closed')
+  const [used, setUsed] = useState(false)
+  if (open && !used) setUsed(true)
+  if (!used && !open) return null
+  return (
+    <Suspense fallback={null}>
+      <ReviewSheet review={review} />
+    </Suspense>
+  )
+}
 
 /** Mounted from the first open on, so the dialog can animate out and its chunk loads on demand. */
 function Connect({ wallet }: { wallet: StoreApi<WalletState> }) {
@@ -59,18 +75,28 @@ export function App({
   wallet,
   choice,
   setPayAmount,
+  review,
+  priorityFee,
+  refreshPriorityFee,
+  openReview,
 }: {
   quotes: StoreApi<QuoteState>
   wallet: StoreApi<WalletState>
   choice: TokenChoice
   setPayAmount: (amount: bigint) => void
+  review: StoreApi<ReviewState>
+  priorityFee: StoreApi<PriorityFeeState>
+  refreshPriorityFee: () => void
+  openReview: () => void
 }) {
   const state = useStore(quotes)
   const walletState = useStore(wallet)
+  const feeState = useStore(priorityFee)
   return (
     <>
       <Header wallet={wallet} />
       <Connect wallet={wallet} />
+      <Review review={review} />
       <main className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-3.5 px-3 pt-3 pb-5 lg:flex-row lg:gap-[18px] lg:px-6 lg:pt-5 lg:pb-6">
         <div className="flex w-full min-w-0 flex-col gap-3.5 lg:w-[420px] lg:flex-none">
           <SwapCard
@@ -78,6 +104,8 @@ export function App({
             choice={choice}
             wallet={walletState}
             setPayAmount={setPayAmount}
+            priorityFee={{ state: feeState, refresh: refreshPriorityFee }}
+            openReview={openReview}
           />
           <WalletPanel wallet={walletState} quotes={state} />
         </div>

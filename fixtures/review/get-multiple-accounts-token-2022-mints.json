@@ -1,0 +1,74 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). Three mints: USDC (Token), PYUSD (Token-2022 with a TransferFeeConfig at 0 bps and a MetadataPointer) and a Token-2022 mint charging a 1% transfer fee.",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getMultipleAccounts",
+      "params": [
+        [
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+          "FeeTokenCqk7j9ue8XDsjxq8zxqkyyvDKA8fNYSNSPJa"
+        ],
+        {
+          "encoding": "base64",
+          "commitment": "confirmed"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "context": {
+          "apiVersion": "2.3.6",
+          "slot": 389214577
+        },
+        "value": [
+          {
+            "data": [
+              "AQAAAJj+huiNm+Lqi8HMpIeLKYjCQPUrhCS/tA7Rot3LXhmbNNJBfO9qHwAGAQEAAABicKqKWcWUBbRShshncubNEm6bil06OFNtN/e0FOi2Zw==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 388127047454,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709552000,
+            "space": 82
+          },
+          {
+            "data": [
+              "AQAAAIJ0FTMjtZvvbveMVG4gbEGIe5QnbWTvoI9I89eCO+jYnDBXnnJ3AgAGAQEAAACCdBUzI7Wb7273jFRuIGxBiHuUJ21k76CPSPPXgjvo2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEAbACCdBUzI7Wb7273jFRuIGxBiHuUJ21k76CPSPPXgjvo2IJ0FTMjtZvvbveMVG4gbEGIe5QnbWTvoI9I89eCO+jYAAAAAAAAAABYAgAAAAAAAAAAAAAAAAAAAABYAgAAAAAAAAAAAAAAAAAAAAADAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 30062160,
+            "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "rentEpoch": 18446744073709552000,
+            "space": 346
+          },
+          {
+            "data": [
+              "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDGpH6NAwAGAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQMAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQBsAIJ0FTMjtZvvbveMVG4gbEGIe5QnbWTvoI9I89eCO+jYgnQVMyO1m+9u94xUbiBsQYh7lCdtZO+gj0jz14I76NgAAAAAAAAAAFgCAAAAAAAAAOQLVAIAAABkAFgCAAAAAAAAAOQLVAIAAABkAA==",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 4092000,
+            "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "rentEpoch": 18446744073709552000,
+            "space": 346
+          }
+        ]
+      }
+    }
+  }
+}
