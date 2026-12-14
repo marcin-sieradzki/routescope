@@ -99,8 +99,8 @@ describe('a returning Phantom user, wired end to end', () => {
     })
     wallet.start()
     quotes.start()
-    await clock.advance(2200)
-    await clock.advance(2200)
+    // The best Quote, then the Single-DEX alternatives, then prices: one call per 2.2 s.
+    for (let i = 0; i < 6; i++) await clock.advance(2200)
     quotes.stop()
 
     expect(wallet.store.getState().account).toEqual({ wallet: 'Phantom', address: ALICE })
