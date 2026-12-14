@@ -7,10 +7,13 @@ import { withRecordedQuotes } from './adapters/jupiter/recorded.ts'
 import { loadRecordings } from './adapters/jupiter/recordings.ts'
 import type { SavedAnswer } from './adapters/jupiter/replay.ts'
 import { createTokenSearch } from './adapters/jupiter/tokens.ts'
-import { createRpc } from './adapters/rpc/rpc.ts'
+import { createRpc, type RpcUnavailable } from './adapters/rpc/rpc.ts'
+import { createSolanaChain, type Chain } from './adapters/solana/chain.ts'
 import { createWalletStandard, type WalletRegistry } from './adapters/wallet/wallet-standard.ts'
 import type { Clock } from './clock.ts'
-import { createQuoteLoop, type QuoteLoop } from './flow/quote-loop.ts'
+import { createPriorityFeeFlow, type PriorityFeeFlow } from './flow/priority-fee.ts'
+import { canReview, createQuoteLoop, type QuoteLoop } from './flow/quote-loop.ts'
+import { createReviewFlow, type ReviewFlow } from './flow/review.ts'
 import { createTokenPicker, type TokenPicker } from './flow/token-picker.ts'
 import {
   createWalletFlow,
@@ -46,15 +49,19 @@ interface Adapters {
   quoteSource: Jupiter
   port: WalletSource
   balances: BalanceSource
+  /** The chain side of the Review (ADR 0010): mainnet through the proxy, or the Demo chain. */
+  chain: Chain
   storage: KeyValueStore
 }
 
 function live({ rpcUrl, fetch, wallets, storage }: Wiring, jupiter: Jupiter): Adapters {
+  const rpc = createRpc({ fetch, url: rpcUrl })
   return {
     mode: 'live',
     quoteSource: jupiter,
     port: createWalletStandard({ wallets }),
-    balances: createRpc({ fetch, url: rpcUrl }),
+    balances: rpc,
+    chain: createSolanaChain({ rpc }),
     storage,
   }
 }
@@ -70,8 +77,20 @@ function demo({ clock, recordings = loadRecordings }: Wiring, jupiter: Jupiter):
     quoteSource: withRecordedQuotes({ live: jupiter, load: recordings, clock }),
     port: wallet,
     balances: wallet,
+    chain: notYetDemoChain,
     storage: memoryStore(),
   }
+}
+
+/** Until the Demo chain lands (ticket #12): the demo's Review says the chain is unavailable. */
+const unavailable = (): Promise<RpcUnavailable> =>
+  Promise.resolve({ kind: 'unavailable', reason: 'refused', status: 501 })
+const notYetDemoChain: Chain = {
+  build: () => Promise.reject(new Error('The Demo chain is not built yet')),
+  accounts: unavailable,
+  simulate: unavailable,
+  blockHeight: unavailable,
+  priorityFees: unavailable,
 }
 
 function memoryStore(): KeyValueStore {
@@ -88,6 +107,10 @@ export function wire(wiring: Wiring): {
   quotes: QuoteLoop
   tokens: TokenPicker
   wallet: WalletFlow
+  priorityFee: PriorityFeeFlow
+  review: ReviewFlow
+  /** "Review swap": opens the Review on the current Quote for the connected wallet. */
+  openReview(): void
 } {
   const { fetch, clock } = wiring
   // One budget for every Jupiter call (ADR 0007).
@@ -101,6 +124,9 @@ export function wire(wiring: Wiring): {
     rpc: adapters.balances,
     storage: adapters.storage,
   })
+  const chain = adapters.chain
+  const priorityFee = createPriorityFeeFlow({ source: chain, clock })
+  const review = createReviewFlow({ quotes: adapters.quoteSource, chain, priorityFee, clock })
   // Quotes are built for the connected wallet, and its held tokens are priced for its total.
   wallet.store.subscribe((state, before) => {
     if (state.account?.address !== before.account?.address)
@@ -113,5 +139,13 @@ export function wire(wiring: Wiring): {
     quotes,
     tokens: createTokenPicker({ source: createTokenSearch({ budget }), clock }),
     wallet,
+    priorityFee,
+    review,
+    openReview() {
+      const state = quotes.store.getState()
+      const account = wallet.store.getState().account
+      if (!account || !canReview(state)) return
+      review.open({ ...state, live: true }, account.address)
+    },
   }
 }

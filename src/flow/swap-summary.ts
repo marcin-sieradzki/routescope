@@ -20,11 +20,15 @@ export interface SwapSummary {
   rate: { receivePerPay: number; payPerReceive: number }
   /** Lamports. */
   networkFee: bigint
-  /** Lamports, from the Quote's compute budget. */
+  /** Lamports: the Quote's compute unit limit at the Settings price. */
   priorityFee: bigint
 }
 
-export function summarize({ quote, pay, receive, prices }: QuoteState): SwapSummary | null {
+/** `microLamportsPerCu` is the Settings Priority fee's price; null keeps Jupiter's (ADR 0015). */
+export function summarize(
+  { quote, pay, receive, prices }: QuoteState,
+  microLamportsPerCu: bigint | null = null,
+): SwapSummary | null {
   if (!quote) return null
   return {
     receiveAmount: quote.outAmount,
@@ -32,6 +36,6 @@ export function summarize({ quote, pay, receive, prices }: QuoteState): SwapSumm
     priceImpact: priceImpact(quote),
     usd: usdValues(quote, pay, receive, prices),
     rate: rate(quote, pay, receive),
-    ...fees(quote),
+    ...fees(quote, microLamportsPerCu),
   }
 }

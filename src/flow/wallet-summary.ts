@@ -27,7 +27,11 @@ export interface PaySizing {
 }
 
 /** The swap card's balances, Half and Max; null with no balances to read. */
-export function paySizing(wallet: WalletState, quotes: QuoteState): PaySizing | null {
+export function paySizing(
+  wallet: WalletState,
+  quotes: QuoteState,
+  microLamportsPerCu: bigint | null = null,
+): PaySizing | null {
   const holdings = wallet.balances.holdings
   if (!holdings) return null
   const { pay, receive, quote, payAmount } = quotes
@@ -35,7 +39,7 @@ export function paySizing(wallet: WalletState, quotes: QuoteState): PaySizing | 
     holdings,
     pay,
     receive,
-    priorityFee: quote ? fees(quote).priorityFee : PRIORITY_FEE_BEFORE_QUOTE,
+    priorityFee: quote ? fees(quote, microLamportsPerCu).priorityFee : PRIORITY_FEE_BEFORE_QUOTE,
   }
   return {
     payBalance: balanceOf(holdings, pay),

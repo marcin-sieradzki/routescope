@@ -19,7 +19,7 @@ import { wire } from './wire.ts'
 // The RPC proxy is always called at its absolute URL (ADR 0011).
 // `?demo` is read once here; entering or leaving demo reloads into the other mode (ADR 0009).
 const boot = bootMode(location.href, sessionStorage)
-const { quotes, tokens, wallet } = wire({
+const { quotes, tokens, wallet, priorityFee, review, openReview } = wire({
   fetch: window.fetch.bind(window),
   clock: systemClock,
   rpcUrl: new URL('/api/rpc', location.origin).href,
@@ -30,9 +30,12 @@ const { quotes, tokens, wallet } = wire({
 // The Quote loop pauses while the tab is hidden or the browser is offline (ADR 0007).
 quotes.setVisible(document.visibilityState === 'visible')
 quotes.setOnline(navigator.onLine)
-document.addEventListener('visibilitychange', () =>
-  quotes.setVisible(document.visibilityState === 'visible'),
-)
+// The Review stops rebuilding while hidden too (ADR 0010).
+review.setVisible(document.visibilityState === 'visible')
+document.addEventListener('visibilitychange', () => {
+  quotes.setVisible(document.visibilityState === 'visible')
+  review.setVisible(document.visibilityState === 'visible')
+})
 window.addEventListener('online', () => quotes.setOnline(true))
 window.addEventListener('offline', () => quotes.setOnline(false))
 quotes.start()
@@ -53,6 +56,10 @@ createRoot(document.getElementById('root')!).render(
       choice={choice}
       setPayAmount={quotes.setPayAmount}
       demo={demo}
+      review={review.store}
+      priorityFee={priorityFee.store}
+      refreshPriorityFee={priorityFee.refresh}
+      openReview={openReview}
     />
   </StrictMode>,
 )

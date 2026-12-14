@@ -21,7 +21,7 @@ export const IP_LIMIT = { requests: 120, windowMs: 60_000 }
 const UPSTREAM_TIMEOUT_MS = 10_000
 
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS5EjFLC1Uk3u7jTkKHntZo8'
+const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 
 interface Call {
   jsonrpc: '2.0'

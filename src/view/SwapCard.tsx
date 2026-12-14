@@ -1,6 +1,7 @@
 import { Button } from '@ui-sdk/react/button'
 import { Input } from '@ui-sdk/react/input'
 import { lazy, Suspense, useState } from 'react'
+import { chosenPrice, levelFees, type PriorityFeeState } from '../flow/priority-fee.ts'
 import { canReview, type QuoteState, type Token } from '../flow/quote-loop.ts'
 import { summarize, type ImpactTag, type SwapSummary } from '../flow/swap-summary.ts'
 import type { WalletState } from '../flow/wallet.ts'
@@ -152,13 +153,28 @@ function Details({
   )
 }
 
-function SettingsButton({ state }: { state: QuoteState }) {
+/** The Settings Priority fee and how to read its levels again. */
+export interface PriorityFeeChoice {
+  state: PriorityFeeState
+  refresh(): void
+}
+
+function SettingsButton({
+  state,
+  priorityFee,
+}: {
+  state: QuoteState
+  priorityFee?: PriorityFeeChoice
+}) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <Button
         aria-label="Swap settings"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          priorityFee?.refresh()
+          setOpen(true)
+        }}
         className="grid size-11 flex-none place-items-center rounded-[14px] border border-line bg-chip text-text"
       >
         <svg
@@ -177,6 +193,8 @@ function SettingsButton({ state }: { state: QuoteState }) {
           <SwapSettings
             slippageBps={state.slippageBps}
             setSlippage={state.setSlippage}
+            priorityFee={priorityFee?.state}
+            levelFees={priorityFee && levelFees(priorityFee.state.levels, state.quote)}
             close={() => setOpen(false)}
           />
         </Suspense>
@@ -229,10 +247,12 @@ function PrimaryButton({
   state,
   connected,
   sizing,
+  openReview,
 }: {
   state: QuoteState
   connected: boolean
   sizing: PaySizing | null
+  openReview?: () => void
 }) {
   const setConnectOpen = useUi((s) => s.setConnectOpen)
   const off = 'h-14 rounded-[18px] border-0 bg-chip text-[17px] font-semibold text-muted'
@@ -243,6 +263,15 @@ function PrimaryButton({
         className="h-14 rounded-[18px] border-0 text-[17px] font-semibold text-accent-ink shadow-(--mark-glow) [background:var(--accent-grad)]"
       >
         Connect wallet to swap
+      </Button>
+    )
+  if (!sizing?.over && canReview(state) && openReview)
+    return (
+      <Button
+        onClick={openReview}
+        className="h-14 rounded-[18px] border-0 text-[17px] font-semibold text-accent-ink shadow-(--mark-glow) [background:var(--accent-grad)]"
+      >
+        Review swap
       </Button>
     )
   const label = sizing?.over
@@ -266,17 +295,22 @@ export function SwapCard({
   choice,
   wallet,
   setPayAmount,
+  priorityFee,
+  openReview,
 }: {
   state: QuoteState
   choice?: TokenChoice
   wallet?: WalletState
   setPayAmount?: (amount: bigint) => void
+  priorityFee?: PriorityFeeChoice
+  openReview?: () => void
 }) {
   const { pay, receive, payText, status } = state
-  const summary = summarize(state)
+  const price = priorityFee ? chosenPrice(priorityFee.state) : null
+  const summary = summarize(state, price)
   const stale = summary !== null && status !== 'live'
   const connected = Boolean(wallet?.account)
-  const sizing = wallet ? paySizing(wallet, state) : null
+  const sizing = wallet ? paySizing(wallet, state, price) : null
   return (
     <section
       aria-labelledby="swap-title"
@@ -288,7 +322,7 @@ export function SwapCard({
         </h1>
         <span className="flex items-center gap-2">
           <QuoteCountdown at={state.nextQuoteAt} idle={idleText(status)} />
-          <SettingsButton state={state} />
+          <SettingsButton state={state} priorityFee={priorityFee} />
         </span>
       </div>
       <div className="rounded-[20px] border border-line bg-well px-3.5 pt-3 pb-3.5">
@@ -374,7 +408,7 @@ export function SwapCard({
       </div>
       {summary && <Rate state={state} summary={summary} />}
       {summary && <Details state={state} summary={summary} stale={stale} />}
-      <PrimaryButton state={state} connected={connected} sizing={sizing} />
+      <PrimaryButton state={state} connected={connected} sizing={sizing} openReview={openReview} />
       {!connected && (
         <p className="mx-1.5 mt-1.5 mb-0 text-center text-xs leading-normal text-muted">
           Quotes and routes work without a wallet. Connect to see your balances, simulate and swap.

@@ -10,7 +10,7 @@
       "params": [
         "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
         {
-          "programId": "TokenzQdBNbLqP5VEhdkAS5EjFLC1Uk3u7jTkKHntZo8"
+          "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
         },
         {
           "encoding": "jsonParsed",
@@ -68,7 +68,7 @@
               },
               "executable": false,
               "lamports": 2074080,
-              "owner": "TokenzQdBNbLqP5VEhdkAS5EjFLC1Uk3u7jTkKHntZo8",
+              "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
               "rentEpoch": 18446744073709551615,
               "space": 170
             }
