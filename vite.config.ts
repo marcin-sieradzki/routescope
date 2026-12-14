@@ -102,7 +102,8 @@ export default defineConfig({
     captureSave(),
   ],
   // Every browser the app supports has modulepreload; Vite's polyfill for it is dead weight.
-  build: { modulePreload: { polyfill: false } },
+  // The manifest tells `npm run budget` the first load from each lazy chunk (ADR 0014).
+  build: { modulePreload: { polyfill: false }, manifest: true },
   test: {
     include: [
       'src/**/*.test.{ts,tsx}',

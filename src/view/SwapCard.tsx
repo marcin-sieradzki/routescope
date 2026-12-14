@@ -232,7 +232,7 @@ function PayBalance({
         Half
       </Button>
       <Button
-        aria-label={`Pay the most ${token.symbol} you can, leaving SOL for fees`}
+        aria-label={`Max: pay the most ${token.symbol} you can, leaving SOL for fees`}
         disabled={sizing.max === 0n}
         onClick={() => setPayAmount(sizing.max)}
         className={sizeButton}

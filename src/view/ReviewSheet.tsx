@@ -189,9 +189,25 @@ function Steps({ state, demo }: { state: ReviewState; demo: boolean }) {
   )
 }
 
-function Row({ label, value, tone }: { label: string; value: string; tone?: 'pos' | 'neg' }) {
+function Row({
+  label,
+  value,
+  tone,
+  part = false,
+}: {
+  label: string
+  value: string
+  tone?: 'pos' | 'neg'
+  /** A part of the SOL change above it, set in and muted. */
+  part?: boolean
+}) {
   return (
-    <div className="flex justify-between gap-3 py-[3px] font-number text-[13px]">
+    <div
+      className={cn(
+        'flex justify-between gap-3 py-[3px] font-number text-[13px]',
+        part && 'ps-4 text-muted',
+      )}
+    >
       <dt className="m-0">{label}</dt>
       <dd
         className={cn(
@@ -211,7 +227,7 @@ function Changes({ state, demo }: { state: ReviewState; demo: boolean }) {
   if (!changes) return null
   const { sol } = changes
   const fee = (label: string, lamports: bigint) =>
-    lamports === 0n ? null : <Row key={label} label={label} value={signedSol(-lamports)} />
+    lamports === 0n ? null : <Row key={label} label={label} value={signedSol(-lamports)} part />
   return (
     <section
       aria-labelledby="balance-changes"
@@ -222,17 +238,16 @@ function Changes({ state, demo }: { state: ReviewState; demo: boolean }) {
       </h3>
       <dl className="m-0">
         <Row label="SOL" value={signedSol(sol.change)} tone={sol.change < 0n ? 'neg' : 'pos'} />
-        <div className="ps-4 text-muted">
-          {sol.swap !== 0n && <Row label="Swap" value={signedSol(sol.swap)} />}
-          {fee('Network fee', sol.networkFee)}
-          {fee('Priority fee', sol.priorityFee)}
-          {sol.rent !== 0n &&
-            (sol.rent > 0n ? (
-              <Row label="Rent (new token account)" value={signedSol(-sol.rent)} />
-            ) : (
-              <Row label="Rent returned" value={signedSol(-sol.rent)} />
-            ))}
-        </div>
+        {/* A <dl> holds only <dt>/<dd> groups, so the SOL change's parts are rows of their own. */}
+        {sol.swap !== 0n && <Row label="Swap" value={signedSol(sol.swap)} part />}
+        {fee('Network fee', sol.networkFee)}
+        {fee('Priority fee', sol.priorityFee)}
+        {sol.rent !== 0n &&
+          (sol.rent > 0n ? (
+            <Row label="Rent (new token account)" value={signedSol(-sol.rent)} part />
+          ) : (
+            <Row label="Rent returned" value={signedSol(-sol.rent)} part />
+          ))}
         {changes.tokens.map((t) => {
           const token = tokenFor(t.mint, state)
           const symbol =
@@ -454,7 +469,7 @@ function DemoOutcomeControl({
             key={value}
             value={value}
             disabled={busy}
-            className="min-h-12 rounded-[15px] border-0 bg-transparent px-1 text-[12px] leading-tight font-semibold text-muted data-checked:text-text data-disabled:opacity-60"
+            className="min-h-12 min-w-0 rounded-[15px] border-0 bg-transparent px-1 text-[12px] leading-tight whitespace-normal font-semibold text-muted data-checked:text-text data-disabled:opacity-60"
           >
             {OUTCOME_NAMES[value]}
           </SegmentedControlItem>
@@ -585,7 +600,7 @@ export default function ReviewSheet({
         if (!open) state.close()
       }}
     >
-      <DialogContent className="top-auto bottom-0 m-0 flex max-h-full w-full max-w-none flex-col gap-3.5 overflow-y-auto rounded-t-[26px] border border-transparent p-4 pb-5 text-text shadow-(--hero-shadow) [background:var(--hero)] backdrop:bg-[rgb(3_4_8/0.72)] md:top-0 md:m-auto md:h-fit md:max-h-[calc(100%-48px)] md:w-[460px] md:rounded-[26px] md:p-5">
+      <DialogContent className="top-auto *:shrink-0 bottom-0 m-0 flex max-h-full w-full max-w-none flex-col gap-3.5 overflow-y-auto rounded-t-[26px] border border-transparent p-4 pb-5 text-text shadow-(--hero-shadow) [background:var(--hero)] backdrop:bg-[rgb(3_4_8/0.72)] md:top-0 md:m-auto md:h-fit md:max-h-[calc(100%-48px)] md:w-[460px] md:rounded-[26px] md:p-5">
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0 font-figure text-[22px] font-semibold tracking-[-.01em]">
             {state.status === 'confirmed' ? 'Swap done' : 'Review swap'}

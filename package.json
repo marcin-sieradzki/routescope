@@ -18,7 +18,8 @@
     "test": "vitest run",
     "contrast": "node scripts/contrast.mjs",
     "budget": "node scripts/bundle-budget.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run contrast && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run contrast && npm run test",
+    "a11y": "npm run build && node scripts/a11y.mjs"
   },
   "dependencies": {
     "@fontsource/familjen-grotesk": "^5.3.0",
@@ -47,10 +48,12 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "playwright": "^1.63.0",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",

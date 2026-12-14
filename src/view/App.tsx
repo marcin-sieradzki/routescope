@@ -11,6 +11,7 @@ import type { WalletState } from '../flow/wallet.ts'
 import type { DemoControl } from './demo.ts'
 import { BasePanel } from './BasePanel.tsx'
 import { DemoBanner } from './DemoBanner.tsx'
+import { Footer } from './Footer.tsx'
 import { RecentSwaps } from './RecentSwaps.tsx'
 import { RoutePanel } from './RoutePanel.tsx'
 import { RouteStory } from './RouteStory.tsx'
@@ -143,6 +144,7 @@ export function App({
           <RoutePanel state={state} />
         </div>
       </main>
+      <Footer />
     </>
   )
 }
