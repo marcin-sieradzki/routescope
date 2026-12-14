@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { QuoteState } from '../flow/quote-loop.ts'
 import { SwapCard } from './SwapCard.tsx'
+import type { TokenChoice } from './TokenPicker.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 
 function Header() {
@@ -30,13 +31,13 @@ function Header() {
   )
 }
 
-export function App({ quotes }: { quotes: StoreApi<QuoteState> }) {
+export function App({ quotes, choice }: { quotes: StoreApi<QuoteState>; choice: TokenChoice }) {
   const state = useStore(quotes)
   return (
     <>
       <Header />
       <main className="mx-auto flex w-full max-w-[420px] flex-col gap-3.5 px-3 pt-3 pb-5 md:pt-5">
-        <SwapCard state={state} />
+        <SwapCard state={state} choice={choice} />
       </main>
     </>
   )

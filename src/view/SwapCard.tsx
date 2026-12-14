@@ -6,29 +6,10 @@ import { summarize, type ImpactTag, type SwapSummary } from '../flow/swap-summar
 import { cn } from './cn.ts'
 import { QuoteCountdown, RetryCountdown } from './Countdown.tsx'
 import { formatPercent, formatRate, formatSol, formatUnits, formatUsd } from './format.ts'
+import { TokenMark } from './TokenMark.tsx'
+import { TokenPicker, type TokenChoice } from './TokenPicker.tsx'
 
 const SwapSettings = lazy(() => import('./SwapSettings.tsx'))
-
-const DISC: Record<string, { from: string; to: string; ink: string; glyph: string }> = {
-  SOL: { from: '#7463F7', to: '#2F36B8', ink: '#FFFFFF', glyph: 'S' },
-  USDC: { from: '#1F74DB', to: '#123FA6', ink: '#FFFFFF', glyph: '$' },
-}
-
-function TokenMark({ token }: { token: Token }) {
-  const disc = DISC[token.symbol] ?? { from: '#7463F7', to: '#2F36B8', ink: '#FFFFFF', glyph: '' }
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-8 place-items-center rounded-full font-figure text-[15px] font-semibold shadow-(--disc-shadow)"
-      style={{
-        background: `radial-gradient(circle at 30% 20%, rgba(255,255,255,.5), rgba(255,255,255,0) 46%), linear-gradient(145deg, ${disc.from}, ${disc.to})`,
-        color: disc.ink,
-      }}
-    >
-      {disc.glyph || token.symbol.slice(0, 1)}
-    </span>
-  )
-}
 
 function TokenChip({ token }: { token: Token }) {
   return (
@@ -192,8 +173,8 @@ function SettingsButton({ state }: { state: QuoteState }) {
   )
 }
 
-/** The swap card, drawn from the Quote loop's state. */
-export function SwapCard({ state }: { state: QuoteState }) {
+/** The swap card, drawn from the Quote loop's state; with `choice`, its token chips open the token picker. */
+export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenChoice }) {
   const { pay, receive, payText, status } = state
   const summary = summarize(state)
   const stale = summary !== null && status !== 'live'
@@ -226,7 +207,11 @@ export function SwapCard({ state }: { state: QuoteState }) {
             onValueChange={(value) => state.typePayAmount(value)}
             className="w-full min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 font-figure text-[30px] leading-[1.1] font-semibold tracking-[-.02em] text-text tabular-nums shadow-none outline-offset-4 placeholder:text-muted md:text-[38px]"
           />
-          <TokenChip token={pay} />
+          {choice ? (
+            <TokenPicker side="pay" token={pay} choice={choice} />
+          ) : (
+            <TokenChip token={pay} />
+          )}
         </div>
         <div className="mt-1.5 min-h-4 font-number text-xs text-muted">
           {summary?.usd.pay != null && formatUsd(summary.usd.pay)}
@@ -262,7 +247,11 @@ export function SwapCard({ state }: { state: QuoteState }) {
           >
             {summary ? formatUnits(summary.receiveAmount, receive.decimals) : '—'}
           </output>
-          <TokenChip token={receive} />
+          {choice ? (
+            <TokenPicker side="receive" token={receive} choice={choice} />
+          ) : (
+            <TokenChip token={receive} />
+          )}
         </div>
         <div className="mt-1.5 min-h-4 font-number text-xs text-muted">
           {summary?.usd.receive != null && formatUsd(summary.usd.receive)}

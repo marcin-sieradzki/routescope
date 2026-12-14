@@ -10,10 +10,10 @@ import {
   type QuoteRequest,
 } from '../model/quote.ts'
 import { amountText, needsPrices, parseAmount, type Prices } from '../model/swap.ts'
-import { SOL, USDC, type Token } from '../model/tokens.ts'
+import { pickToken, SOL, USDC, type Side, type Token } from '../model/tokens.ts'
 
 export type { Quote } from '../model/quote.ts'
-export type { Token } from '../model/tokens.ts'
+export type { Side, Token } from '../model/tokens.ts'
 
 /** What the Quote loop needs from the Jupiter adapter. */
 export interface QuoteSource {
@@ -69,6 +69,11 @@ export interface QuoteLoop {
   setOnline(online: boolean): void
   /** The Quote taker: the connected wallet, or the placeholder. */
   setTaker(address: string): void
+  /**
+   * The token picker's seam: puts `token` on `side` (picking the other side's token swaps them),
+   * keeps the Pay amount as typed, and re-quotes at once.
+   */
+  chooseToken(side: Side, token: Token): void
 }
 
 /** Only a live Quote can be reviewed; a Stale quote stays on screen, marked. */
@@ -323,6 +328,12 @@ export function createQuoteLoop({
       if (address === taker) return
       taker = address
       inputChanged({ debounce: false })
+    },
+    chooseToken(side, token) {
+      const state = store.getState()
+      const pair = pickToken(state, side, token)
+      if (pair.pay === state.pay && pair.receive === state.receive) return
+      state.setTokens(pair)
     },
   }
 }

@@ -86,6 +86,12 @@ const checks = [
   ['graphic', 'focus ring (accent) on swap card', (t) => [t.accent, t.solid]],
   ['graphic', 'focus ring (accent) on well', (t) => [t.accent, well(t)]],
   ['graphic', 'accent ring and dots on chip', (t) => [t.accent, chip(t)]],
+  [
+    'graphic',
+    'field-line on well (search field edge)',
+    (t) => [over(t['field-line'], well(t)), well(t)],
+  ],
+  ['text', 'warn on chip (Unverified tag, highlighted row)', (t) => [t.warn, chip(t)]],
   ['info', 'line on swap card (decorative edge)', (t) => [over(t.line, t.solid), t.solid]],
   [
     'info',
