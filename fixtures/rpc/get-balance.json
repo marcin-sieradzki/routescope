@@ -1,0 +1,35 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). A wallet holding about 6.22 SOL.",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getBalance",
+      "params": [
+        "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+        {
+          "commitment": "confirmed"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "context": {
+          "apiVersion": "2.3.6",
+          "slot": 389214577
+        },
+        "value": 6218403112
+      }
+    }
+  }
+}

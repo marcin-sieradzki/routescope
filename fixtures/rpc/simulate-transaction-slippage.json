@@ -1,0 +1,76 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). The same Swap failing with Minimum received not met (Jupiter error 6001, 0x1771).",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "simulateTransaction",
+      "params": [
+        "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        {
+          "encoding": "base64",
+          "sigVerify": false,
+          "replaceRecentBlockhash": false,
+          "commitment": "confirmed",
+          "accounts": {
+            "encoding": "base64",
+            "addresses": [
+              "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+              "Borqy3dEjw9az7Uj9nW69A9ZDansFGHWEggUx7tkv44f",
+              "B1rADWGjAKbZYVHMYhS5ZKyMbqFB65vmNNxUXdgFBoh3"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "context": {
+          "apiVersion": "2.3.6",
+          "slot": 389214579
+        },
+        "value": {
+          "accounts": null,
+          "err": {
+            "InstructionError": [
+              3,
+              {
+                "Custom": 6001
+              }
+            ]
+          },
+          "innerInstructions": null,
+          "loadedAccountsDataSize": 412883,
+          "logs": [
+            "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+            "Program ComputeBudget111111111111111111111111111111 success",
+            "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+            "Program ComputeBudget111111111111111111111111111111 success",
+            "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+            "Program log: Create",
+            "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20345 of 1399700 compute units",
+            "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+            "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 invoke [1]",
+            "Program log: Instruction: Route",
+            "Program log: AnchorError occurred. Error Code: SlippageToleranceExceeded. Error Number: 6001. Error Message: Slippage tolerance exceeded.",
+            "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 98211 of 1379355 compute units",
+            "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 failed: custom program error: 0x1771"
+          ],
+          "replacementBlockhash": null,
+          "returnData": null,
+          "unitsConsumed": 118556
+        }
+      }
+    }
+  }
+}

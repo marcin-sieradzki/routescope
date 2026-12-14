@@ -1,0 +1,80 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). A PYUSD account under the Token-2022 program.",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getTokenAccountsByOwner",
+      "params": [
+        "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+        {
+          "programId": "TokenzQdBNbLqP5VEhdkAS5EjFLC1Uk3u7jTkKHntZo8"
+        },
+        {
+          "encoding": "jsonParsed",
+          "commitment": "confirmed"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "context": {
+          "apiVersion": "2.3.6",
+          "slot": 389214577
+        },
+        "value": [
+          {
+            "pubkey": "DYougPS3ao5Ticdy5bFcKKcXgSjHVJ2yuwaMgxHpPoQr",
+            "account": {
+              "data": {
+                "program": "spl-token-2022",
+                "parsed": {
+                  "info": {
+                    "isNative": false,
+                    "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+                    "owner": "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+                    "state": "initialized",
+                    "tokenAmount": {
+                      "amount": "25000000",
+                      "decimals": 6,
+                      "uiAmount": 25.0,
+                      "uiAmountString": "25"
+                    },
+                    "extensions": [
+                      {
+                        "extension": "immutableOwner"
+                      },
+                      {
+                        "extension": "transferFeeAmount",
+                        "state": {
+                          "withheldAmount": 0
+                        }
+                      }
+                    ]
+                  },
+                  "type": "account"
+                },
+                "space": 170
+              },
+              "executable": false,
+              "lamports": 2074080,
+              "owner": "TokenzQdBNbLqP5VEhdkAS5EjFLC1Uk3u7jTkKHntZo8",
+              "rentEpoch": 18446744073709551615,
+              "space": 170
+            }
+          }
+        ]
+      }
+    }
+  }
+}

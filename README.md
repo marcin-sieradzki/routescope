@@ -16,3 +16,14 @@ Words used here: [GLOSSARY.md](GLOSSARY.md). All decisions: [docs/adr](docs/adr)
 ## What `/build` gives up
 
 Routescope uses Jupiter's Metis router only, because it is the one that shows its Route and can be limited to a single DEX. So it does not get RFQ market-maker prices (sometimes slightly better), gasless swaps or Jupiter's own transaction landing.
+
+## The RPC proxy
+
+`POST /api/rpc` ([api/rpc.ts](api/rpc.ts)) passes JSON-RPC to Helius with `HELIUS_API_KEY`, which lives only in Vercel's environment and never reaches the browser ([ADR 0011](docs/adr/0011-the-rpc-proxy.md)). It forwards only `getBalance`, `getTokenAccountsByOwner` (Token and Token-2022 programs), `getMultipleAccounts` (at most 100 keys), `simulateTransaction`, `getSignatureStatuses` (at most 10), `getBlockHeight` and `getRecentPrioritizationFees`; bodies up to 16 KB and batches up to 5 calls; from the production domain, this deployment's own Vercel URLs and localhost; and at most 120 requests per 60 s per IP in each warm instance. Upstream text is passed on with the key scrubbed out.
+
+Locally, `npm run dev` mounts the same handler through a Vite middleware. Put `HELIUS_API_KEY=...` in `.env.local` (gitignored) or the shell; without it the proxy answers "RPC unavailable" and Quotes still work.
+
+### Set up in Vercel (Marcin)
+
+1. Project settings, Environment Variables: add `HELIUS_API_KEY` for Production and Preview. Leave "Automatically expose System Environment Variables" on: the proxy reads `VERCEL_URL` and `VERCEL_BRANCH_URL` to accept this project's previews.
+2. Firewall, Rate limiting, add the one rule Hobby allows: name `rpc-proxy`; if Request Path equals `/api/rpc`; Fixed Window, 60 s, 120 requests, keyed by IP; action Rate Limit (answers 429). Publish.
