@@ -18,7 +18,8 @@ export function WalletPanel({
   children,
 }: {
   wallet: WalletState
-  quotes: QuoteState
+  /** Only the prices, for the USD total. */
+  quotes: Pick<QuoteState, 'prices'>
   children?: ReactNode
 }) {
   const { account, balances } = wallet

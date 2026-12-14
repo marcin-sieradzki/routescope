@@ -1,5 +1,6 @@
 import { RateLimited, type Budget, type BudgetCall } from './budget.ts'
 import { JUPITER_BASE } from './jupiter.ts'
+import { TOKEN_2022_PROGRAM } from '../solana/constants.ts'
 
 export interface Token {
   symbol: string
@@ -26,8 +27,6 @@ export interface TokenSearch {
   /** Tokens v2 search by name, symbol or mint. Rejects only with an AbortError. */
   search(query: string, call: BudgetCall): Promise<TokenSearchAnswer>
 }
-
-export const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 
 export function createTokenSearch({
   budget,

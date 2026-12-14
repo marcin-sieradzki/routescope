@@ -16,6 +16,11 @@ import {
 import { createTokenSearch } from '../src/adapters/jupiter/tokens.ts'
 import { createRpc, type Rpc, type RpcAnswer, type Simulation } from '../src/adapters/rpc/rpc.ts'
 import { buildTransaction, type BuiltTransaction } from '../src/adapters/solana/build.ts'
+import {
+  JUPITER_PROGRAM,
+  TOKEN_2022_PROGRAM,
+  TOKEN_PROGRAM,
+} from '../src/adapters/solana/constants.ts'
 import { alternativeDexes } from '../src/model/alternatives.ts'
 import { PLACEHOLDER_TAKER } from '../src/model/quote.ts'
 import { explainFailure, type SimulationFailure } from '../src/model/review.ts'
@@ -23,9 +28,6 @@ import { LISTED, SOL, USDC } from '../src/model/tokens.ts'
 import { FIXTURE_RPC_URL, toCapture, type Capture } from './shape.ts'
 
 const JUP = LISTED.find((token) => token.symbol === 'JUP')!.mint
-const JUPITER_PROGRAM = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'
-const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 const ASSOCIATED_TOKEN_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'
 const SLIPPAGE_BPS = 50
 const LAMPORTS_PER_SOL = 1_000_000_000n

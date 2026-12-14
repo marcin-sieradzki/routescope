@@ -14,17 +14,19 @@ import type {
   TokenBalance,
   WalletBalances,
 } from '../rpc/rpc.ts'
-import { base58 } from '../wallet/wallet-standard.ts'
+import type { DemoOutcome } from './outcomes.ts'
+import { base58 } from '../solana/base58.ts'
+import {
+  COMPUTE_BUDGET_PROGRAM,
+  JUPITER_PROGRAM,
+  SOL_MINT as WRAPPED_SOL,
+  SYSTEM_PROGRAM,
+  TOKEN_2022_PROGRAM,
+  TOKEN_ACCOUNT_RENT,
+  TOKEN_PROGRAM,
+} from '../solana/constants.ts'
 
-/** The result the person picks for the next demo Swap (the Demo outcome control). */
-export type DemoOutcome = 'success' | 'minimum-not-met' | 'rejected' | 'expired'
-
-export const DEMO_OUTCOMES: readonly DemoOutcome[] = [
-  'success',
-  'minimum-not-met',
-  'rejected',
-  'expired',
-]
+export { DEMO_OUTCOMES, type DemoOutcome } from './outcomes.ts'
 
 /** What the Demo chain reads and writes of the Demo wallet. */
 export interface DemoHoldings {
@@ -55,14 +57,6 @@ export const DEMO_DELAYS = {
   expire: 10_000,
 } as const
 
-const SYSTEM_PROGRAM = '11111111111111111111111111111111'
-const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
-const JUPITER_PROGRAM = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'
-const COMPUTE_BUDGET_PROGRAM = 'ComputeBudget111111111111111111111111111111'
-const WRAPPED_SOL = 'So11111111111111111111111111111111111111112'
-/** Lamports a 165-byte token account holds to be rent-exempt. */
-const TOKEN_ACCOUNT_RENT = 2_039_280n
 /** A blockhash stays valid for 150 blocks. */
 const BLOCKHASH_LIFETIME = 150
 const MS_PER_SLOT = 400

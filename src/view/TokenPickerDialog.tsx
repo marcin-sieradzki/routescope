@@ -220,7 +220,7 @@ export default function TokenPickerDialog({
   }
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()} presentation="auto">
-      <DialogBackdrop className="backdrop-blur-md" />
+      <DialogBackdrop className="bg-scrim backdrop-blur-md" />
       <DialogContent
         initialFocus='[data-slot="command-input"]'
         finalFocus={() => chip.current}

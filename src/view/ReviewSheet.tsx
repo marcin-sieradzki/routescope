@@ -14,6 +14,7 @@ import {
   canSign,
   minimumFell,
   SIGNED_STATUSES,
+  SOL_MINT,
   type AuthorityChange,
   type ReviewState,
   type SimulationFailure,
@@ -22,7 +23,6 @@ import { cn } from './cn.ts'
 import { formatSol, formatUnits, shortSignature, solscanTx } from './format.ts'
 import { TokenMark } from './TokenMark.tsx'
 
-const SOL_MINT = 'So11111111111111111111111111111111111111112'
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`
 const MINUS = '−'
 
@@ -604,7 +604,7 @@ export default function ReviewSheet({
         if (!open) state.close()
       }}
     >
-      <DialogContent className="top-auto *:shrink-0 bottom-0 m-0 flex max-h-full w-full max-w-none flex-col gap-3.5 overflow-y-auto rounded-t-[26px] border border-transparent p-4 pb-5 text-text shadow-(--hero-shadow) [background:var(--hero)] backdrop:bg-[rgb(3_4_8/0.72)] md:top-0 md:m-auto md:h-fit md:max-h-[calc(100%-48px)] md:w-[460px] md:rounded-[26px] md:p-5">
+      <DialogContent className="top-auto *:shrink-0 bottom-0 m-0 flex max-h-full w-full max-w-none flex-col gap-3.5 overflow-y-auto rounded-t-[26px] border border-transparent p-4 pb-5 text-text shadow-(--hero-shadow) [background:var(--hero)] backdrop:bg-scrim md:top-0 md:m-auto md:h-fit md:max-h-[calc(100%-48px)] md:w-[460px] md:rounded-[26px] md:p-5">
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0 font-figure text-[22px] font-semibold tracking-[-.01em]">
             {state.status === 'confirmed' ? 'Swap done' : 'Review swap'}

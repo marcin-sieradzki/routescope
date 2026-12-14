@@ -2,6 +2,7 @@
 // (ADR 0011). It asks only what the proxy allows, turns answers into plain values with bigint
 // lamports and base units (ADR 0006), and reads every failure as "RPC unavailable" so wallet
 // features can say so while Quotes keep working.
+import { TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '../solana/constants.ts'
 
 export interface AccountState {
   lamports: bigint
@@ -80,8 +81,6 @@ export interface Rpc {
   ): Promise<RpcAnswer<PrioritizationFee[]>>
 }
 
-const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
-const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 const COMMITMENT = 'confirmed'
 
 interface Request {

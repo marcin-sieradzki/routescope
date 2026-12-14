@@ -3,8 +3,10 @@ import type { Clock } from '../clock.ts'
 import type { Chain } from '../model/chain.ts'
 import type { Quote } from '../model/quote.ts'
 import { fees } from '../model/swap.ts'
+// Fees are local to the accounts a transaction writes; every Swap goes through Jupiter's program.
 import {
   computeUnitPrice,
+  JUPITER_PROGRAM,
   priorityFeeOf,
   readComputeBudget,
   priorityLevels,
@@ -34,8 +36,6 @@ export interface PriorityFeeFlow {
   refresh(): void
 }
 
-/** Fees are local to the accounts a transaction writes; every Swap goes through Jupiter's program. */
-const JUPITER_PROGRAM = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'
 const FRESH_MS = 60_000
 
 /** The compute unit price the Settings choice sets; null keeps the one `/build` chose. */

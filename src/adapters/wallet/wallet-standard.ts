@@ -4,6 +4,7 @@
 // `WalletPort` (ADR 0009).
 import type { Wallets } from '@wallet-standard/app'
 import type { Wallet, WalletAccount } from '@wallet-standard/base'
+import { base58 } from '../solana/base58.ts'
 
 export interface WalletEntry {
   name: string
@@ -207,20 +208,4 @@ export function createWalletStandard({
       }
     },
   }
-}
-
-const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-
-/** Bitcoin's base58, as Solana writes signatures: each leading zero byte is a '1'. */
-export function base58(bytes: Uint8Array): string {
-  let zeros = 0
-  while (zeros < bytes.length && bytes[zeros] === 0) zeros++
-  let n = 0n
-  for (const byte of bytes) n = (n << 8n) | BigInt(byte)
-  let out = ''
-  while (n > 0n) {
-    out = ALPHABET[Number(n % 58n)]! + out
-    n /= 58n
-  }
-  return '1'.repeat(zeros) + out
 }

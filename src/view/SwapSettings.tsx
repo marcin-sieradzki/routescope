@@ -43,7 +43,7 @@ export default function SwapSettings({
         if (!open) close()
       }}
     >
-      <DialogContent className="top-auto bottom-0 m-0 flex w-full max-w-none flex-col gap-4 rounded-t-[26px] border border-line bg-solid p-5 pb-7 text-text shadow-(--hero-shadow) backdrop:bg-[rgb(3_4_8/0.72)] md:top-0 md:m-auto md:h-fit md:w-[400px] md:rounded-[26px] md:pb-5">
+      <DialogContent className="top-auto bottom-0 m-0 flex w-full max-w-none flex-col gap-4 rounded-t-[26px] border border-line bg-solid p-5 pb-7 text-text shadow-(--hero-shadow) backdrop:bg-scrim md:top-0 md:m-auto md:h-fit md:w-[400px] md:rounded-[26px] md:pb-5">
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0 font-figure text-xl font-semibold">Swap settings</DialogTitle>
           <DialogClose className="h-11 rounded-[14px] border border-line bg-chip px-3.5 text-sm font-semibold text-text">

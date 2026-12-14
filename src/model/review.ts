@@ -7,7 +7,10 @@ import {
   type AccountState,
   type TokenAccount,
 } from './accounts.ts'
+import { JUPITER_PROGRAM } from '../adapters/solana/constants.ts'
 import { SOL } from './tokens.ts'
+
+export { SOL_MINT } from '../adapters/solana/constants.ts'
 
 export interface SolChange {
   before: bigint
@@ -187,7 +190,6 @@ export type SimulationFailure =
   | { kind: 'expired-blockhash' }
   | { kind: 'other'; error: string }
 
-const JUPITER_PROGRAM = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'
 /** Jupiter's SlippageToleranceExceeded. */
 const SLIPPAGE_EXCEEDED = 6001
 /** The Token programs' InsufficientFunds. */

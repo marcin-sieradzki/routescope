@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
+import { useClock } from './clock-context.tsx'
 
 /** Whole seconds until `at` (ms since the epoch), ticking once a second; null without a target. */
 function useSecondsLeft(at: number | null): number | null {
-  const [now, setNow] = useState(() => Date.now())
+  const clock = useClock()
+  const [now, setNow] = useState(() => clock.now())
   useEffect(() => {
     if (at === null) return
-    const tick = () => setNow(Date.now())
-    const first = setTimeout(tick, 0)
-    const id = setInterval(tick, 1000)
-    return () => {
-      clearTimeout(first)
-      clearInterval(id)
-    }
-  }, [at])
+    let cancel = clock.after(0, function tick() {
+      setNow(clock.now())
+      cancel = clock.after(1000, tick)
+    })
+    return () => cancel()
+  }, [at, clock])
   return at === null ? null : Math.max(0, Math.ceil((at - now) / 1000))
 }
 

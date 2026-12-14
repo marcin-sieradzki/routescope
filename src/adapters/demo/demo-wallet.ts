@@ -3,8 +3,9 @@
 // proxy; it answers the wallet flow's balance reads itself, and the Demo chain writes its balances
 // after a demo Swap.
 import type { WalletBalances } from '../rpc/rpc.ts'
-import { base58, type ConnectedAccount, type WalletPort } from '../wallet/wallet-standard.ts'
-import type { DemoOutcome } from './demo-chain.ts'
+import { base58 } from '../solana/base58.ts'
+import type { ConnectedAccount, WalletPort } from '../wallet/wallet-standard.ts'
+import type { DemoOutcome } from './outcomes.ts'
 
 export const DEMO_WALLET = 'Demo wallet'
 

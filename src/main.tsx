@@ -12,6 +12,7 @@ import { systemClock } from './clock.ts'
 import { bootMode, demoHref, leaveDemo } from './demo-url.ts'
 import type { Eip1193Provider } from './adapters/base/base-reader.ts'
 import { App } from './view/App.tsx'
+import { ClockProvider } from './view/clock-context.tsx'
 import { followSystemTheme } from './view/ui-store.ts'
 import { wire } from './wire.ts'
 
@@ -57,19 +58,21 @@ const demo = {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App
-      quotes={quotes.store}
-      wallet={wallet.store}
-      choice={choice}
-      setPayAmount={quotes.setPayAmount}
-      demo={demo}
-      review={review.store}
-      recentSwaps={recentSwaps.store}
-      priorityFee={priorityFee.store}
-      refreshPriorityFee={priorityFee.refresh}
-      openReview={openReview}
-      base={base.store}
-      demoOutcome={demoOutcome}
-    />
+    <ClockProvider clock={systemClock}>
+      <App
+        quotes={quotes.store}
+        wallet={wallet.store}
+        choice={choice}
+        setPayAmount={quotes.setPayAmount}
+        demo={demo}
+        review={review.store}
+        recentSwaps={recentSwaps.store}
+        priorityFee={priorityFee.store}
+        refreshPriorityFee={priorityFee.refresh}
+        openReview={openReview}
+        base={base.store}
+        demoOutcome={demoOutcome}
+      />
+    </ClockProvider>
   </StrictMode>,
 )

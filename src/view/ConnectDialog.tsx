@@ -85,7 +85,7 @@ export default function ConnectDialog({
   const { wallets, connecting, problem, connect } = useStore(wallet)
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()} presentation="auto">
-      <DialogBackdrop className="backdrop-blur-md" />
+      <DialogBackdrop className="bg-scrim backdrop-blur-md" />
       <DialogContent className="w-[min(420px,calc(100%-2rem))] gap-3.5 rounded-[26px] border-transparent p-[18px] shadow-(--hero-shadow) [background:var(--hero)] data-[presentation=sheet]:w-full">
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0 font-figure text-[22px] font-semibold tracking-[-.01em]">

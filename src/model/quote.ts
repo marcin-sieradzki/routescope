@@ -7,7 +7,7 @@ export type {
   QuoteRequest,
   RoutePlanStep,
 } from '../adapters/jupiter/jupiter.ts'
-export { Priority } from '../adapters/jupiter/budget.ts'
+export { Priority } from '../adapters/jupiter/priority.ts'
 
 /**
  * The Quote taker without a wallet (ADR 0002): a valid address with no known key, which never

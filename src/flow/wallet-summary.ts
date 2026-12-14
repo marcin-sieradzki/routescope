@@ -105,7 +105,10 @@ function holdingsOf(holdings: Holdings, prices: QuoteState['prices']): Holding[]
   ]
 }
 
-export function walletSummary(holdings: Holdings, quotes: QuoteState): WalletSummary {
+export function walletSummary(
+  holdings: Holdings,
+  quotes: Pick<QuoteState, 'prices'>,
+): WalletSummary {
   return {
     ...walletWorth(holdings, quotes.prices),
     lamports: holdings.lamports,

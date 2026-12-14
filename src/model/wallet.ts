@@ -1,5 +1,6 @@
 // A connected wallet's balances, read by the swap card: pure, no I/O (ADR 0005). Amounts are
 // bigint base units (ADR 0006); the USD total is a float, for display only.
+import { TOKEN_ACCOUNT_RENT } from '../adapters/solana/constants.ts'
 import { NETWORK_FEE, type Prices } from './swap.ts'
 import { SOL, USDC, USDT, type Token } from './tokens.ts'
 
@@ -12,8 +13,6 @@ export type {
   WalletEntry,
 } from '../adapters/wallet/wallet-standard.ts'
 
-/** Lamports a 165-byte token account holds to be rent-exempt. */
-export const TOKEN_ACCOUNT_RENT = 2_039_280n
 /**
  * Lamports a Token-2022 account holds to be rent-exempt. Its size depends on the mint's
  * extensions, so this reserves for 512 bytes, more than any common set needs:

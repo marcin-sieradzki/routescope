@@ -23,6 +23,7 @@ import { chosenPrice, type PriorityFeeFlow } from './priority-fee.ts'
 import type { RecentSwap, RecentSwapsFlow } from './recent-swaps.ts'
 
 export type { AuthorityChange, BalanceChanges, SimulationFailure } from '../model/review.ts'
+export { SOL_MINT } from '../model/review.ts'
 export type { BuiltTransaction, Chain } from '../model/chain.ts'
 
 /** What the Review needs from the Jupiter adapter: a `/build` at the Review's top priority. */

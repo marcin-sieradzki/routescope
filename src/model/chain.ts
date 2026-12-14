@@ -7,4 +7,4 @@ export type {
   SignatureStatus,
   Simulation,
 } from '../adapters/rpc/rpc.ts'
-export { DEMO_OUTCOMES, type DemoOutcome } from '../adapters/demo/demo-chain.ts'
+export { DEMO_OUTCOMES, type DemoOutcome } from '../adapters/demo/outcomes.ts'

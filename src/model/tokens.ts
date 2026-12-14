@@ -1,3 +1,4 @@
+import { SOL_MINT } from '../adapters/solana/constants.ts'
 import type { Token } from '../adapters/jupiter/tokens.ts'
 
 export type { Token, TokenSearchAnswer } from '../adapters/jupiter/tokens.ts'
@@ -5,7 +6,7 @@ export type { Token, TokenSearchAnswer } from '../adapters/jupiter/tokens.ts'
 export const SOL: Token = {
   symbol: 'SOL',
   name: 'Solana',
-  mint: 'So11111111111111111111111111111111111111112',
+  mint: SOL_MINT,
   decimals: 9,
 }
 

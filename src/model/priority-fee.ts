@@ -6,7 +6,9 @@ import type { PrioritizationFee } from '../adapters/rpc/rpc.ts'
 export type { Instruction } from '../adapters/jupiter/jupiter.ts'
 export type { PrioritizationFee } from '../adapters/rpc/rpc.ts'
 
-export const COMPUTE_BUDGET_PROGRAM = 'ComputeBudget111111111111111111111111111111'
+import { COMPUTE_BUDGET_PROGRAM } from '../adapters/solana/constants.ts'
+
+export { COMPUTE_BUDGET_PROGRAM, JUPITER_PROGRAM } from '../adapters/solana/constants.ts'
 const SET_LIMIT = 2
 const SET_PRICE = 3
 /** What Solana allows a transaction that sets no limit, per instruction, capped at 1.4M. */

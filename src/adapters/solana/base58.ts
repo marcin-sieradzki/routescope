@@ -1,5 +1,6 @@
-// Base58 for 32-byte Solana addresses read out of account data, so the Swap model decodes
-// accounts by hand without web3.js (ADR 0005, ADR 0014).
+// Bitcoin's base58, as Solana writes addresses and signatures: each leading zero byte is a '1'.
+// Hand-written, so the Swap model decodes accounts and the wallets write signatures without
+// web3.js (ADR 0014).
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
 export function base58(bytes: Uint8Array): string {

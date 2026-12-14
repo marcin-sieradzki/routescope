@@ -60,6 +60,8 @@
   --pos-ink: #03241a;
   --bar-muted: rgba(255, 255, 255, 0.42);
   --bar-glow: 0 0 14px rgba(69, 230, 255, 0.45);
+  /* Behind a dialog or the Review sheet. */
+  --scrim: rgba(3, 4, 8, 0.72);
 }
 
 :root[data-theme='light'] {
@@ -117,6 +119,7 @@
   --pos-ink: #ffffff;
   --bar-muted: #7d889e;
   --bar-glow: 0 2px 10px rgba(30, 90, 220, 0.3);
+  --scrim: rgba(16, 22, 40, 0.48);
 }
 
 :root {
@@ -176,6 +179,7 @@
   --color-svg-line: var(--svg-line);
   --color-flow-dot: var(--flow-dot);
   --color-accent-soft: var(--accent-soft);
+  --color-scrim: var(--scrim);
   --font-text: var(--type-text);
   --font-figure: var(--type-figure);
   --font-number: var(--type-number);

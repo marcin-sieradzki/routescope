@@ -1,13 +1,11 @@
 // SPL Token and Token-2022 accounts and mints, decoded by hand from their raw bytes (ADR 0010):
 // no `@solana/spl-token`, so the Swap model stays pure and out of the first load.
 import type { AccountState } from '../adapters/rpc/rpc.ts'
-import { base58 } from './base58.ts'
+import { base58 } from '../adapters/solana/base58.ts'
+import { TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '../adapters/solana/constants.ts'
 
 export type { AccountState } from '../adapters/rpc/rpc.ts'
-
-export const SYSTEM_PROGRAM = '11111111111111111111111111111111'
-export const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
-export const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
+export { SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '../adapters/solana/constants.ts'
 
 /** Both programs share the first 165 bytes; Token-2022 adds an account type byte and TLV after. */
 const ACCOUNT_SIZE = 165
