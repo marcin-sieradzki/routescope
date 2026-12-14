@@ -7,12 +7,13 @@ import type { Token } from '../flow/quote-loop.ts'
 import {
   canSign,
   minimumFell,
+  SIGNED_STATUSES,
   type AuthorityChange,
   type ReviewState,
   type SimulationFailure,
 } from '../flow/review.ts'
 import { cn } from './cn.ts'
-import { formatSol, formatUnits } from './format.ts'
+import { formatSol, formatUnits, shortSignature, solscanTx } from './format.ts'
 import { TokenMark } from './TokenMark.tsx'
 
 const SOL_MINT = 'So11111111111111111111111111111111111111112'
@@ -117,7 +118,9 @@ function Steps({ state }: { state: ReviewState }) {
   const { status, built, simulation, changes, nothingElse, failure, pay } = state
   const building = status === 'building'
   const tables = built ? Object.keys(built.quote.addressesByLookupTableAddress).length : 0
-  const simulated = simulation !== null && (status === 'ready' || status === 'failed')
+  const signed = SIGNED_STATUSES.includes(status)
+  const checked = status === 'ready' || signed
+  const simulated = simulation !== null && (checked || status === 'failed')
   const simulatedSub = simulation
     ? `${failure ? 'failed' : 'ok'} · ${simulation.unitsConsumed?.toLocaleString('en-US') ?? '—'} compute units · slot ${simulation.slot?.toLocaleString('en-US') ?? '—'}`
     : ''
@@ -143,14 +146,14 @@ function Steps({ state }: { state: ReviewState }) {
           text="Simulated it on mainnet with simulateTransaction"
           sub={simulated ? simulatedSub : status === 'simulating' ? 'working…' : 'waiting'}
         />
-        {status === 'ready' && changes && nothingElse && (
+        {checked && changes && nothingElse && (
           <Step
             tone="done"
             text="Nothing else leaves your wallet"
             sub={`only ${pay?.symbol ?? ''} and the fees; no Authority change`}
           />
         )}
-        {status === 'ready' && changes && !nothingElse && (
+        {checked && changes && !nothingElse && (
           <Step
             tone="bad"
             text="Something else changes in your wallet"
@@ -302,10 +305,110 @@ function Notes({ state }: { state: ReviewState }) {
   )
 }
 
+function Solscan({ signature }: { signature: string }) {
+  return (
+    <span className="text-[13px]">
+      Signature <span className="font-number">{shortSignature(signature)}</span> ·{' '}
+      <a
+        href={solscanTx(signature)}
+        target="_blank"
+        rel="noreferrer"
+        className="font-semibold text-accent-text"
+      >
+        View on Solscan
+      </a>
+    </span>
+  )
+}
+
+/** What happened to the Swap once "Sign in wallet" was pressed (ADR 0003). */
+function Outcome({ state }: { state: ReviewState }) {
+  const { status, sent, walletError } = state
+  if (status === 'confirmed' && sent)
+    return (
+      <div
+        role="status"
+        className="flex items-start gap-3 rounded-2xl border border-pos-line bg-pos-bg p-3.5"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-7 flex-none place-items-center rounded-full bg-pos text-pos-ink"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            className="fill-none stroke-current stroke-[3.2]"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="font-semibold text-pos">
+            Swap confirmed in slot {sent.slot?.toLocaleString('en-US')}
+          </span>
+          <Solscan signature={sent.signature} />
+        </span>
+      </div>
+    )
+  const notice = (title: string, body: string, signature?: string) => (
+    <div role="alert" className="rounded-2xl border border-line bg-well px-3.5 py-3 text-[13px]">
+      <p className="m-0 font-semibold text-warn">{title}</p>
+      <p className="m-0 mt-1 leading-normal">{body}</p>
+      {signature && (
+        <p className="m-0 mt-1">
+          <Solscan signature={signature} />
+        </p>
+      )}
+    </div>
+  )
+  switch (status) {
+    case 'rejected':
+      return notice('You rejected the swap in your wallet', 'Nothing was sent.')
+    case 'not-sent':
+      return notice(
+        'Your wallet didn’t send the swap',
+        `${walletError ?? 'It gave no reason'}. Nothing was sent.`,
+      )
+    case 'expired':
+      return notice(
+        'The swap expired',
+        'It didn’t land before its blockhash stopped being valid, so nothing left your wallet. Refresh the quote to try again.',
+      )
+    case 'landed-failed':
+      return notice(
+        'The swap failed on-chain',
+        `It landed in slot ${sent?.slot?.toLocaleString('en-US') ?? '—'} but failed, so only the fees were paid.`,
+        sent?.signature,
+      )
+    default:
+      return null
+  }
+}
+
 function MainButton({ state }: { state: ReviewState }) {
   const on =
     'h-14 rounded-[18px] border-0 text-[17px] font-semibold text-accent-ink shadow-(--mark-glow) [background:var(--accent-grad)]'
   const off = 'h-14 rounded-[18px] border-0 bg-chip text-[17px] font-semibold text-muted'
+  if (state.status === 'confirmed')
+    return (
+      <Button onClick={state.close} className={on}>
+        Done
+      </Button>
+    )
+  if (
+    state.status === 'rejected' ||
+    state.status === 'not-sent' ||
+    state.status === 'expired' ||
+    state.status === 'landed-failed'
+  )
+    return (
+      <Button onClick={state.refresh} className={on}>
+        Refresh quote
+      </Button>
+    )
   if (state.status === 'paused')
     return (
       <Button onClick={state.refresh} className={on}>
@@ -325,11 +428,15 @@ function MainButton({ state }: { state: ReviewState }) {
       </Button>
     )
   const label =
-    state.status === 'failed'
-      ? 'Can’t sign: the swap would fail'
-      : state.status === 'refused'
-        ? 'Can’t review this token'
-        : 'Checking…'
+    state.status === 'signing'
+      ? 'Waiting for your wallet…'
+      : state.status === 'sending'
+        ? 'Sending, confirming…'
+        : state.status === 'failed'
+          ? 'Can’t sign: the swap would fail'
+          : state.status === 'refused'
+            ? 'Can’t review this token'
+            : 'Checking…'
   return (
     <Button disabled className={off}>
       {label}
@@ -394,7 +501,7 @@ export default function ReviewSheet({ review }: { review: StoreApi<ReviewState> 
       <DialogContent className="top-auto bottom-0 m-0 flex max-h-full w-full max-w-none flex-col gap-3.5 overflow-y-auto rounded-t-[26px] border border-transparent p-4 pb-5 text-text shadow-(--hero-shadow) [background:var(--hero)] backdrop:bg-[rgb(3_4_8/0.72)] md:top-0 md:m-auto md:h-fit md:max-h-[calc(100%-48px)] md:w-[460px] md:rounded-[26px] md:p-5">
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0 font-figure text-[22px] font-semibold tracking-[-.01em]">
-            Review swap
+            {state.status === 'confirmed' ? 'Swap done' : 'Review swap'}
           </DialogTitle>
           <DialogClose
             aria-label="Close"
@@ -417,6 +524,7 @@ export default function ReviewSheet({ review }: { review: StoreApi<ReviewState> 
         {state.status !== 'refused' && <Steps state={state} />}
         <Failure state={state} />
         {state.status !== 'failed' && <Changes state={state} />}
+        <Outcome state={state} />
         <MainButton state={state} />
         <p className="m-0 text-center text-xs leading-normal text-muted">
           Your wallet may add to this transaction before it signs.

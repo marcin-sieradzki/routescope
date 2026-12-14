@@ -21,6 +21,14 @@ Routescope uses Jupiter's Metis router only, because it is the one that shows it
 
 Wallets are found through Wallet Standard (`@wallet-standard/app`), not a wallet-adapter React context ([ADR 0008](docs/adr/0008-wallet-standard-directly.md)). Every wallet with `solana:signAndSendTransaction` is listed, Phantom first. The last connected wallet's name is kept in localStorage (`routescope:wallet`) and reconnected with `standard:connect` `{ silent: true }` on the next visit; switching account in the wallet re-reads balances and re-quotes for the new Quote taker. Balances are SOL plus the token accounts of both token programs, read through the proxy; the USD total prices SOL and held Listed tokens through Jupiter's Price v3 at the lowest priority. On a phone with no wallet, the connect dialog offers "Open in Phantom", Phantom's browse deep link.
 
+## Signing and sending
+
+"Sign in wallet" hands the Built transaction to the wallet's `solana:signAndSendTransaction`; the wallet signs and sends it, never the proxy ([ADR 0003](docs/adr/0003-phantom-sends-the-swap.md)). Nothing is rebuilt once Sign is pressed. Routescope then polls `getSignatureStatuses` every 2 s until the Swap is seen in a confirmed block ("Swap confirmed in slot N", with a Solscan link), and calls it Expired once `getBlockHeight` has passed its `lastValidBlockHeight` and it is still unseen. Balances are read again once it lands.
+
+Recent swaps are kept in localStorage per wallet (`routescope:recent-swaps:<address>`): the last 10, in a versioned shape, with signature, pair, amounts, status, time and `lastValidBlockHeight`. An entry that is corrupted or from an older shape is discarded. Swaps still sending when the page was left are re-checked in one `getSignatureStatuses` call with `searchTransactionHistory` when the wallet connects again.
+
+First real swap: not done yet. Whether Phantom changed the Priority fee or warned about the domain on the first 0.01 SOL swap gets noted here once Marcin has sent it from a throwaway wallet.
+
 ## The RPC proxy
 
 `POST /api/rpc` ([api/rpc.ts](api/rpc.ts)) passes JSON-RPC to Helius with `HELIUS_API_KEY`, which lives only in Vercel's environment and never reaches the browser ([ADR 0011](docs/adr/0011-the-rpc-proxy.md)). It forwards only `getBalance`, `getTokenAccountsByOwner` (Token and Token-2022 programs), `getMultipleAccounts` (at most 100 keys), `simulateTransaction`, `getSignatureStatuses` (at most 10), `getBlockHeight` and `getRecentPrioritizationFees`; bodies up to 16 KB and batches up to 5 calls; from the production domain, this deployment's own Vercel URLs and localhost; and at most 120 requests per 60 s per IP in each warm instance. Upstream text is passed on with the key scrubbed out.

@@ -13,7 +13,8 @@ import { createWalletStandard, type WalletRegistry } from './adapters/wallet/wal
 import type { Clock } from './clock.ts'
 import { createPriorityFeeFlow, type PriorityFeeFlow } from './flow/priority-fee.ts'
 import { canReview, createQuoteLoop, type QuoteLoop } from './flow/quote-loop.ts'
-import { createReviewFlow, type ReviewFlow } from './flow/review.ts'
+import { createRecentSwaps, type RecentSwapsFlow } from './flow/recent-swaps.ts'
+import { createReviewFlow, type ReviewFlow, type Signer } from './flow/review.ts'
 import { createTokenPicker, type TokenPicker } from './flow/token-picker.ts'
 import {
   createWalletFlow,
@@ -48,6 +49,8 @@ interface Adapters {
   mode: 'live' | 'demo'
   quoteSource: Jupiter
   port: WalletSource
+  /** The same Wallet port, which signs and sends the Swap (ADR 0003). */
+  signer: Signer
   balances: BalanceSource
   /** The chain side of the Review (ADR 0010): mainnet through the proxy, or the Demo chain. */
   chain: Chain
@@ -56,10 +59,12 @@ interface Adapters {
 
 function live({ rpcUrl, fetch, wallets, storage }: Wiring, jupiter: Jupiter): Adapters {
   const rpc = createRpc({ fetch, url: rpcUrl })
+  const port = createWalletStandard({ wallets })
   return {
     mode: 'live',
     quoteSource: jupiter,
-    port: createWalletStandard({ wallets }),
+    port,
+    signer: port,
     balances: rpc,
     chain: createSolanaChain({ rpc }),
     storage,
@@ -68,7 +73,8 @@ function live({ rpcUrl, fetch, wallets, storage }: Wiring, jupiter: Jupiter): Ad
 
 /**
  * The demo never calls the RPC proxy or an installed wallet, and keeps its state in memory. The
- * Demo chain (Simulation, Balance changes, Confirmation) plugs in here beside the Demo wallet.
+ * Demo chain (Simulation, Balance changes, Confirmation) plugs in here beside the Demo wallet;
+ * Confirmation asks it `signatureStatuses` and `blockHeight` like the Solana chain.
  */
 function demo({ clock, recordings = loadRecordings }: Wiring, jupiter: Jupiter): Adapters {
   const wallet = createDemoWallet({ address: PLACEHOLDER_TAKER })
@@ -76,13 +82,17 @@ function demo({ clock, recordings = loadRecordings }: Wiring, jupiter: Jupiter):
     mode: 'demo',
     quoteSource: withRecordedQuotes({ live: jupiter, load: recordings, clock }),
     port: wallet,
+    signer: wallet,
     balances: wallet,
     chain: notYetDemoChain,
     storage: memoryStore(),
   }
 }
 
-/** Until the Demo chain lands (ticket #12): the demo's Review says the chain is unavailable. */
+/**
+ * Until the Demo chain lands (ticket #12): the demo's Review says the chain is unavailable, and
+ * a demo Swap would stay "Sending, confirming".
+ */
 const unavailable = (): Promise<RpcUnavailable> =>
   Promise.resolve({ kind: 'unavailable', reason: 'refused', status: 501 })
 const notYetDemoChain: Chain = {
@@ -90,6 +100,7 @@ const notYetDemoChain: Chain = {
   accounts: unavailable,
   simulate: unavailable,
   blockHeight: unavailable,
+  signatureStatuses: unavailable,
   priorityFees: unavailable,
 }
 
@@ -109,6 +120,7 @@ export function wire(wiring: Wiring): {
   wallet: WalletFlow
   priorityFee: PriorityFeeFlow
   review: ReviewFlow
+  recentSwaps: RecentSwapsFlow
   /** "Review swap": opens the Review on the current Quote for the connected wallet. */
   openReview(): void
 } {
@@ -126,11 +138,26 @@ export function wire(wiring: Wiring): {
   })
   const chain = adapters.chain
   const priorityFee = createPriorityFeeFlow({ source: chain, clock })
-  const review = createReviewFlow({ quotes: adapters.quoteSource, chain, priorityFee, clock })
+  const recentSwaps = createRecentSwaps({ chain, storage: adapters.storage, clock })
+  const review = createReviewFlow({
+    quotes: adapters.quoteSource,
+    chain,
+    priorityFee,
+    clock,
+    wallet: adapters.signer,
+    recent: recentSwaps,
+  })
+  // Balances are read again once a Swap from the connected wallet lands.
+  recentSwaps.onSettled((address, swap) => {
+    const { account, refreshBalances } = wallet.store.getState()
+    if (swap.status !== 'expired' && account?.address === address) refreshBalances()
+  })
   // Quotes are built for the connected wallet, and its held tokens are priced for its total.
   wallet.store.subscribe((state, before) => {
-    if (state.account?.address !== before.account?.address)
+    if (state.account?.address !== before.account?.address) {
       quotes.setTaker(state.account?.address ?? PLACEHOLDER_TAKER)
+      recentSwaps.setWallet(state.account?.address ?? null)
+    }
     if (state.balances.holdings !== before.balances.holdings)
       quotes.watchPrices(priceMintsFor(state.balances.holdings))
   })
@@ -141,6 +168,7 @@ export function wire(wiring: Wiring): {
     wallet,
     priorityFee,
     review,
+    recentSwaps,
     openReview() {
       const state = quotes.store.getState()
       const account = wallet.store.getState().account

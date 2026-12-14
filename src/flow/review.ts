@@ -20,6 +20,7 @@ import {
 import { fees } from '../model/swap.ts'
 import type { Token } from '../model/tokens.ts'
 import { chosenPrice, type PriorityFeeFlow } from './priority-fee.ts'
+import type { RecentSwap, RecentSwapsFlow } from './recent-swaps.ts'
 
 export type { AuthorityChange, BalanceChanges, SimulationFailure } from '../model/review.ts'
 export type { BuiltTransaction, Chain } from '../model/chain.ts'
@@ -30,6 +31,15 @@ export interface ReviewQuoteSource {
     request: QuoteRequest,
     call: { priority: Priority; signal?: AbortSignal },
   ): Promise<QuoteAnswer>
+}
+
+/** What signing needs from the Wallet port: Wallet Standard or the Demo wallet (ADR 0003, 0009). */
+export interface Signer {
+  signAndSend(
+    transaction: Uint8Array,
+  ): Promise<
+    { kind: 'sent'; signature: string } | { kind: 'rejected' } | { kind: 'failed'; message: string }
+  >
 }
 
 /** The Swap the Review opens on: the Quote loop's input and its current Quote. */
@@ -50,9 +60,39 @@ export interface ReviewInput {
  * `failed`: the Simulation failed and signing is blocked. `refused`: a Token-2022 transfer-fee
  * token, never reviewed. `unavailable`: Jupiter or the RPC proxy did not answer; it tries again.
  * `paused`: rebuilding stopped after 2 minutes or while hidden; "Refresh quote" starts it again.
+ *
+ * After "Sign in wallet" nothing is rebuilt (ADR 0003). `signing`: "Waiting for your wallet".
+ * `sending`: sent, "Sending, confirming". `confirmed`: seen in a confirmed block. `rejected`: the
+ * person said no in the wallet. `not-sent`: the wallet failed to send it. `expired`: it never
+ * landed before its blockhash stopped being valid. `landed-failed`: it landed with an error.
  */
 export type ReviewStatus =
-  'closed' | 'building' | 'simulating' | 'ready' | 'failed' | 'refused' | 'unavailable' | 'paused'
+  | 'closed'
+  | 'building'
+  | 'simulating'
+  | 'ready'
+  | 'failed'
+  | 'refused'
+  | 'unavailable'
+  | 'paused'
+  | 'signing'
+  | 'sending'
+  | 'confirmed'
+  | 'rejected'
+  | 'not-sent'
+  | 'expired'
+  | 'landed-failed'
+
+/** Statuses from "Sign in wallet" on: the Review never rebuilds in them. */
+export const SIGNED_STATUSES: readonly ReviewStatus[] = [
+  'signing',
+  'sending',
+  'confirmed',
+  'rejected',
+  'not-sent',
+  'expired',
+  'landed-failed',
+]
 
 export type ReviewProblem = 'rpc' | 'jupiter' | 'no-route' | 'transfer-fee'
 
@@ -83,12 +123,16 @@ export interface ReviewState {
   updated: boolean
   /** The Minimum received the person last pressed for; signing a lower one needs a fresh press. */
   acceptedMinimum: bigint | null
+  /** The Swap the wallet sent from this Review, as kept in Recent swaps. */
+  sent: RecentSwap | null
+  /** What the wallet said when it failed to send. */
+  walletError: string | null
 
   /** Accepts a Minimum received that fell: the fresh press (ADR 0010). */
   accept(): void
   /** "Refresh quote": rebuilds now and rebuilds while open for another 2 minutes. */
   refresh(): void
-  /** "Sign in wallet". Signing and sending is ticket #11. */
+  /** "Sign in wallet": the Wallet port signs and sends the Built transaction (ADR 0003). */
   sign(): void
   close(): void
 }
@@ -133,6 +177,8 @@ const CLOSED = {
   problem: null,
   updated: false,
   acceptedMinimum: null,
+  sent: null,
+  walletError: null,
 } as const satisfies Partial<ReviewState>
 
 export function createReviewFlow({
@@ -140,11 +186,15 @@ export function createReviewFlow({
   chain,
   priorityFee,
   clock,
+  wallet: signer,
+  recent,
 }: {
   quotes: ReviewQuoteSource
   chain: Chain
   priorityFee: PriorityFeeFlow
   clock: Clock
+  wallet: Signer
+  recent: RecentSwapsFlow
 }): ReviewFlow {
   let input: ReviewInput | null = null
   let wallet = ''
@@ -351,12 +401,54 @@ export function createReviewFlow({
       if (quote) set({ acceptedMinimum: quote.otherAmountThreshold, updated: false })
     },
     refresh() {
-      if (get().status === 'closed' || !input) return
+      const { status } = get()
+      if (status === 'closed' || status === 'signing' || status === 'sending' || !input) return
+      set({ sent: null, walletError: null })
       rebuildUntil = clock.now() + OPEN_FOR_MS
       void rebuild({ reuse: false })
     },
     sign() {
-      // Ticket #11: hand `built.bytes` to the Wallet port; rebuilding never happens after this.
+      const state = get()
+      const { built, quote, pay, receive } = state
+      if (!canSign(state) || !built || !quote || !pay || !receive) return
+      // Never rebuild after Sign: the person signs what they reviewed.
+      halt()
+      const mine = round
+      const from = wallet
+      set({ status: 'signing' })
+      void signer.signAndSend(built.bytes).then((answer) => {
+        const here = mine === round
+        if (answer.kind === 'rejected') {
+          if (here) set({ status: 'rejected' })
+          return
+        }
+        if (answer.kind === 'failed') {
+          if (here) set({ status: 'not-sent', walletError: answer.message })
+          return
+        }
+        // Sent, even if the Review was closed meanwhile: it is kept and confirmed all the same.
+        const swap: RecentSwap = {
+          signature: answer.signature,
+          pay: {
+            mint: pay.mint,
+            symbol: pay.symbol,
+            decimals: pay.decimals,
+            amount: quote.inAmount,
+          },
+          receive: {
+            mint: receive.mint,
+            symbol: receive.symbol,
+            decimals: receive.decimals,
+            amount: quote.outAmount,
+          },
+          status: 'sending',
+          sentAt: clock.now(),
+          lastValidBlockHeight: quote.blockhash.lastValidBlockHeight,
+          slot: null,
+        }
+        recent.sent(from, swap)
+        if (here) set({ status: 'sending', sent: swap })
+      })
     },
     close() {
       halt()
@@ -364,6 +456,19 @@ export function createReviewFlow({
       set(CLOSED)
     },
   }))
+
+  recent.onSettled((_wallet, swap) => {
+    if (store.getState().sent?.signature !== swap.signature) return
+    const status =
+      swap.status === 'confirmed'
+        ? 'confirmed'
+        : swap.status === 'expired'
+          ? 'expired'
+          : swap.status === 'failed'
+            ? 'landed-failed'
+            : 'sending'
+    store.setState({ status, sent: swap })
+  })
 
   return {
     store,
@@ -383,7 +488,13 @@ export function createReviewFlow({
       if (next === visible) return
       visible = next
       const { status } = store.getState()
-      if (!visible && status !== 'closed' && status !== 'refused') pause()
+      if (
+        !visible &&
+        status !== 'closed' &&
+        status !== 'refused' &&
+        !SIGNED_STATUSES.includes(status)
+      )
+        pause()
     },
   }
 }

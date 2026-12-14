@@ -56,6 +56,8 @@
   --flow-dot: #ddfbff;
   --accent-soft: rgba(69, 230, 255, 0.13);
   --pos-bg: rgba(62, 230, 160, 0.13);
+  --pos-line: rgba(62, 230, 160, 0.35);
+  --pos-ink: #03241a;
   --bar-muted: rgba(255, 255, 255, 0.42);
   --bar-glow: 0 0 14px rgba(69, 230, 255, 0.45);
 }
@@ -111,6 +113,8 @@
   --flow-dot: #0a3f96;
   --accent-soft: #e1ecfc;
   --pos-bg: #e0f4ea;
+  --pos-line: #a9dec4;
+  --pos-ink: #ffffff;
   --bar-muted: #7d889e;
   --bar-glow: 0 2px 10px rgba(30, 90, 220, 0.3);
 }
@@ -162,6 +166,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-pos: var(--pos);
   --color-pos-bg: var(--pos-bg);
+  --color-pos-line: var(--pos-line);
+  --color-pos-ink: var(--pos-ink);
   --color-warn: var(--warn);
   --color-neg: var(--neg);
   --color-head: var(--head-bg);

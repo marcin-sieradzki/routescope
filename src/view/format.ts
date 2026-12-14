@@ -55,3 +55,27 @@ export function recordedLabel(capturedAt: string): string {
     ? 'Recorded quote, hand-made sample'
     : `Recorded quote from ${day.format(at)}`
 }
+
+/** A sent Swap on Solscan (ADR 0003). The demo shows no link (ADR 0009). */
+export const solscanTx = (signature: string): string =>
+  `https://solscan.io/tx/${encodeURIComponent(signature)}`
+
+/** The first and last four characters, as the design shows a signature or an address. */
+export const shortSignature = (signature: string): string =>
+  `${signature.slice(0, 4)}…${signature.slice(-4)}`
+
+/**
+ * When a Recent swap was sent, as the design lists it: the time today, "yesterday", else the
+ * date. `timeZone` is the browser's unless given.
+ */
+export function recentWhen(sentAt: number, now: number, timeZone?: string): string {
+  const date = (at: number) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(at)
+  const sent = date(sentAt)
+  if (sent === date(now))
+    return new Intl.DateTimeFormat('en-GB', { timeZone, timeStyle: 'short' }).format(sentAt)
+  if (sent === date(now - 86_400_000)) return 'yesterday'
+  return new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(
+    sentAt,
+  )
+}

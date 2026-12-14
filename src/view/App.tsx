@@ -3,10 +3,12 @@ import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { PriorityFeeState } from '../flow/priority-fee.ts'
 import type { QuoteState } from '../flow/quote-loop.ts'
+import type { RecentSwapsState } from '../flow/recent-swaps.ts'
 import type { ReviewState } from '../flow/review.ts'
 import type { WalletState } from '../flow/wallet.ts'
 import type { DemoControl } from './demo.ts'
 import { DemoBanner } from './DemoBanner.tsx'
+import { RecentSwaps } from './RecentSwaps.tsx'
 import { RoutePanel } from './RoutePanel.tsx'
 import { RouteStory } from './RouteStory.tsx'
 import { SwapCard } from './SwapCard.tsx'
@@ -82,6 +84,7 @@ export function App({
   setPayAmount,
   demo,
   review,
+  recentSwaps,
   priorityFee,
   refreshPriorityFee,
   openReview,
@@ -92,6 +95,7 @@ export function App({
   setPayAmount: (amount: bigint) => void
   demo: DemoControl
   review: StoreApi<ReviewState>
+  recentSwaps: StoreApi<RecentSwapsState>
   priorityFee: StoreApi<PriorityFeeState>
   refreshPriorityFee: () => void
   openReview: () => void
@@ -114,7 +118,9 @@ export function App({
             priorityFee={{ state: feeState, refresh: refreshPriorityFee }}
             openReview={openReview}
           />
-          <WalletPanel wallet={walletState} quotes={state} />
+          <WalletPanel wallet={walletState} quotes={state}>
+            <RecentSwaps recent={recentSwaps} />
+          </WalletPanel>
         </div>
         <div className="flex w-full min-w-0 flex-1 flex-col gap-3.5">
           <RouteStory state={state} setPayAmount={setPayAmount} />

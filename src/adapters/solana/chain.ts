@@ -8,6 +8,7 @@ import type {
   Rpc,
   RpcAnswer,
   RpcCall,
+  SignatureStatus,
   Simulation,
 } from '../rpc/rpc.ts'
 import type { BuiltTransaction } from './build.ts'
@@ -24,6 +25,11 @@ export interface Chain {
     call?: RpcCall,
   ): Promise<RpcAnswer<Simulation>>
   blockHeight(call?: RpcCall): Promise<RpcAnswer<number>>
+  /** Where sent Swaps stand, from history too (ADR 0003): Confirmation, a failure or nothing yet. */
+  signatureStatuses(
+    signatures: string[],
+    call?: RpcCall,
+  ): Promise<RpcAnswer<(SignatureStatus | null)[]>>
   priorityFees(accounts: string[], call?: RpcCall): Promise<RpcAnswer<PrioritizationFee[]>>
 }
 
@@ -42,6 +48,7 @@ export function createSolanaChain({
     accounts: (addresses, call) => rpc.accounts(addresses, call),
     simulate: (built, addresses, call) => rpc.simulate(built.base64, addresses, call),
     blockHeight: (call) => rpc.blockHeight(call),
+    signatureStatuses: (signatures, call) => rpc.signatureStatuses(signatures, call),
     priorityFees: (accounts, call) => rpc.recentPrioritizationFees(accounts, call),
   }
 }

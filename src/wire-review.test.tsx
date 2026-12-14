@@ -18,7 +18,7 @@ import { wire } from './wire.ts'
 const ALICE = '6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi'
 const LAST_VALID = forWallet.response.body.blockhashWithMetadata.lastValidBlockHeight
 
-function phantom(): Wallet {
+function phantom(signature: Uint8Array | null = null): Wallet {
   const account: WalletAccount = {
     address: ALICE,
     publicKey: new Uint8Array(32),
@@ -36,7 +36,7 @@ function phantom(): Wallet {
       'solana:signAndSendTransaction': {
         version: '1.0.0',
         supportedTransactionVersions: [0],
-        signAndSendTransaction: async () => [],
+        signAndSendTransaction: async () => (signature ? [{ signature }] : []),
       },
     },
   }
@@ -61,11 +61,19 @@ function savedNetwork() {
           ? simulation.response.body
           : call.method === 'getBlockHeight'
             ? { jsonrpc: '2.0', result: LAST_VALID - 140 }
-            : saved.find(
-                (s) =>
-                  s.request.body.method === call.method &&
-                  JSON.stringify(s.request.body.params) === JSON.stringify(call.params),
-              )!.response.body
+            : call.method === 'getSignatureStatuses'
+              ? {
+                  jsonrpc: '2.0',
+                  result: {
+                    context: { slot: 389_214_700 },
+                    value: [{ slot: 389_214_650, err: null, confirmationStatus: 'confirmed' }],
+                  },
+                }
+              : saved.find(
+                  (s) =>
+                    s.request.body.method === call.method &&
+                    JSON.stringify(s.request.body.params) === JSON.stringify(call.params),
+                )!.response.body
     return { ...body, id: call.id }
   }
   const fetch = (async (url: string, init?: RequestInit) => {
@@ -119,5 +127,36 @@ describe('"Review swap", wired end to end', () => {
 
     expect(methods.filter((m) => m === 'simulateTransaction')).toHaveLength(1)
     expect(app.review.store.getState().status).toBe('closed')
+  })
+
+  it('signs in Phantom, confirms, keeps a Recent swap and reads the balances again', async () => {
+    const clock = fakeClock()
+    const { fetch, methods } = savedNetwork()
+    const signature = new Uint8Array(64).fill(7)
+    unregister.push(getWallets().register(phantom(signature)))
+    const storage = memoryStorage()
+    const app = wire({ fetch, clock, rpcUrl: PROXY, wallets: getWallets(), storage })
+    app.wallet.start()
+    await app.wallet.store.getState().connect('Phantom')
+    app.quotes.start()
+    await clock.advance(2200)
+    app.openReview()
+    await vi.waitFor(() => expect(app.review.store.getState().status).toBe('ready'))
+    app.quotes.stop()
+    const reads = methods.filter((m) => m === 'getBalance').length
+
+    app.review.store.getState().sign()
+    await vi.waitFor(() => expect(app.review.store.getState().status).toBe('sending'))
+    await clock.advance(2000)
+    expect(app.review.store.getState()).toMatchObject({
+      status: 'confirmed',
+      sent: { slot: 389_214_650 },
+    })
+    expect(app.recentSwaps.store.getState()).toMatchObject({
+      wallet: ALICE,
+      swaps: [{ status: 'confirmed', pay: { symbol: 'SOL' }, receive: { symbol: 'USDC' } }],
+    })
+    expect(storage.items.has(`routescope:recent-swaps:${ALICE}`)).toBe(true)
+    expect(methods.filter((m) => m === 'getBalance').length).toBe(reads + 1)
   })
 })

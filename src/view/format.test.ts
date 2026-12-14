@@ -5,6 +5,7 @@ import {
   formatSol,
   formatUnits,
   formatUsd,
+  recentWhen,
   recordedLabel,
 } from './format.ts'
 
@@ -62,5 +63,18 @@ describe('recordedLabel: what a Recorded quote says about its Capture', () => {
 
   it('says a hand-made sample is one, until real Captures replace it', () => {
     expect(recordedLabel('hand-made')).toBe('Recorded quote, hand-made sample')
+  })
+})
+
+describe('recentWhen', () => {
+  const now = Date.UTC(2026, 11, 14, 15, 0)
+  it('shows the time for a Swap sent today, "yesterday", then the date', () => {
+    expect(recentWhen(Date.UTC(2026, 11, 14, 13, 42), now, 'UTC')).toBe('13:42')
+    expect(recentWhen(Date.UTC(2026, 11, 13, 23, 59), now, 'UTC')).toBe('yesterday')
+    expect(recentWhen(Date.UTC(2026, 11, 12, 9, 0), now, 'UTC')).toBe('Dec 12')
+  })
+  it('counts days in the browser’s time zone', () => {
+    // 23:30 UTC on the 13th is already the 14th in Copenhagen.
+    expect(recentWhen(Date.UTC(2026, 11, 13, 23, 30), now, 'Europe/Copenhagen')).toBe('00:30')
   })
 })

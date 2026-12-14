@@ -1,4 +1,5 @@
 import { Button } from '@ui-sdk/react/button'
+import type { ReactNode } from 'react'
 import type { QuoteState } from '../flow/quote-loop.ts'
 import type { WalletState } from '../flow/wallet.ts'
 import { walletSummary } from '../flow/wallet-summary.ts'
@@ -7,8 +8,19 @@ import { TokenMark } from './TokenMark.tsx'
 
 export const shortAddress = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`
 
-/** The connected wallet: its USD total and its SOL and token balances, read through the proxy. */
-export function WalletPanel({ wallet, quotes }: { wallet: WalletState; quotes: QuoteState }) {
+/**
+ * The connected wallet: its USD total and its SOL and token balances, read through the proxy.
+ * `children` go last, under the balances: Recent swaps.
+ */
+export function WalletPanel({
+  wallet,
+  quotes,
+  children,
+}: {
+  wallet: WalletState
+  quotes: QuoteState
+  children?: ReactNode
+}) {
   const { account, balances } = wallet
   if (!account) return null
   const summary = balances.holdings ? walletSummary(balances.holdings, quotes) : null
@@ -90,6 +102,7 @@ export function WalletPanel({ wallet, quotes }: { wallet: WalletState; quotes: Q
           without a price.
         </p>
       )}
+      {children}
     </section>
   )
 }

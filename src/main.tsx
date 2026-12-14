@@ -19,7 +19,7 @@ import { wire } from './wire.ts'
 // The RPC proxy is always called at its absolute URL (ADR 0011).
 // `?demo` is read once here; entering or leaving demo reloads into the other mode (ADR 0009).
 const boot = bootMode(location.href, sessionStorage)
-const { quotes, tokens, wallet, priorityFee, review, openReview } = wire({
+const { quotes, tokens, wallet, priorityFee, review, recentSwaps, openReview } = wire({
   fetch: window.fetch.bind(window),
   clock: systemClock,
   rpcUrl: new URL('/api/rpc', location.origin).href,
@@ -57,6 +57,7 @@ createRoot(document.getElementById('root')!).render(
       setPayAmount={quotes.setPayAmount}
       demo={demo}
       review={review.store}
+      recentSwaps={recentSwaps.store}
       priorityFee={priorityFee.store}
       refreshPriorityFee={priorityFee.refresh}
       openReview={openReview}

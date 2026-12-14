@@ -16,6 +16,8 @@ import { Priority, type Quote, type QuoteAnswer, type QuoteRequest } from './mod
 import { SOL, USDC, type Token } from './model/tokens.ts'
 import { fakeClock, type FakeClock } from './test-clock.ts'
 import { createPriorityFeeFlow } from './flow/priority-fee.ts'
+import { createRecentSwaps } from './flow/recent-swaps.ts'
+import { memoryStorage } from './test-wiring.ts'
 import { canSign, createReviewFlow, minimumFell, type ReviewInput } from './flow/review.ts'
 
 const ALICE = '6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi'
@@ -111,7 +113,16 @@ async function setup({
   // web3.js, already loaded, so each step settles in one tick of the fake clock.
   const chain = createSolanaChain({ rpc: proxy.rpc, load: async () => build })
   const priorityFee = createPriorityFeeFlow({ source: chain, clock })
-  const review = createReviewFlow({ quotes: jupiter.source, chain, priorityFee, clock })
+  const recent = createRecentSwaps({ chain, storage: memoryStorage(), clock })
+  const wallet = { signAndSend: async () => ({ kind: 'rejected' }) as const }
+  const review = createReviewFlow({
+    quotes: jupiter.source,
+    chain,
+    priorityFee,
+    clock,
+    wallet,
+    recent,
+  })
   const input = (over: Partial<ReviewInput> = {}): ReviewInput => ({
     pay: SOL,
     receive: USDC,
