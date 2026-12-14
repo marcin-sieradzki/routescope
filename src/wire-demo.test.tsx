@@ -9,6 +9,9 @@ import type { WalletRegistry } from './adapters/wallet/wallet-standard.ts'
 import { routeOf } from './flow/route.ts'
 import { fakeClock } from './test-clock.ts'
 import { memoryStorage, PROXY } from './test-wiring.ts'
+import { createStore } from 'zustand/vanilla'
+import { RecentSwaps } from './view/RecentSwaps.tsx'
+import ReviewSheet from './view/ReviewSheet.tsx'
 import { RoutePanel } from './view/RoutePanel.tsx'
 import { SwapCard } from './view/SwapCard.tsx'
 import { WalletPanel } from './view/WalletPanel.tsx'
@@ -75,7 +78,7 @@ async function boot(jupiter: 'answers' | 'fails', demo: boolean) {
   app.quotes.start()
   for (let i = 0; i < 4; i++) await clock.advance(2200)
   app.quotes.stop()
-  return { ...app, ...net, registry, storage }
+  return { ...app, ...net, registry, storage, clock }
 }
 
 describe('?demo, wired end to end', () => {
@@ -207,5 +210,95 @@ describe('entering and leaving demo', () => {
     // Phantom is still remembered, so the next visit reconnects silently.
     expect(storage.items.get('routescope:wallet')).toBe('Phantom')
     expect(bootMode(SITE, session)).toEqual({ demo: false, reconnect: true })
+  })
+})
+
+describe('a demo Swap, wired end to end', () => {
+  /** A store's state now: server rendering reads a store's initial state. */
+  const now = <T,>(store: { getState(): T }) => createStore(() => store.getState())
+  /** The Review sheet and Recent swaps as the person reads them, in demo. */
+  const sheet = (app: Awaited<ReturnType<typeof boot>>) =>
+    readOut(
+      renderToStaticMarkup(
+        <ReviewSheet review={now(app.review.store)} demoOutcome={now(app.demoOutcome!)} />,
+      ),
+    )
+  const recent = (app: Awaited<ReturnType<typeof boot>>) =>
+    renderToStaticMarkup(<RecentSwaps recent={now(app.recentSwaps.store)} demo />)
+
+  it('reviews, signs and confirms without a wallet, then shows the new balances and Recent swap', async () => {
+    const app = await boot('answers', true)
+    app.openReview()
+    await app.clock.advance(1000)
+    expect(app.review.store.getState().status).toBe('ready')
+    const ready = sheet(app)
+    expect(ready).toContain('Built a demo transaction from the Quote')
+    expect(ready).toContain('Derived the Simulation from the Quote')
+    expect(ready).toContain('not a mainnet Simulation')
+    expect(ready).toContain('Balance changes, derived from the Quote')
+    expect(ready).not.toContain('Simulated it on mainnet')
+    expect(ready).toContain('Demo outcome')
+    expect(ready).toContain('Sign in wallet')
+
+    app.review.store.getState().sign()
+    await app.clock.advance(0)
+    expect(sheet(app)).toContain('Waiting for your wallet')
+    await app.clock.advance(1200)
+    expect(sheet(app)).toContain('Sending, confirming')
+    await app.clock.advance(2200)
+    const done = sheet(app)
+    expect(done).toMatch(/Swap confirmed in slot [\d,]+/)
+    expect(done).toContain('Demo: no transaction on-chain')
+    expect(done).not.toContain('Solscan')
+    const list = recent(app)
+    expect(list).toContain('Demo: no transaction on-chain')
+    expect(list).not.toContain('solscan')
+    expect(readOut(list)).toContain('5,000.00 SOL → 289,928.03 USDC')
+
+    // Balances are read again from the Demo wallet: they match the Balance changes.
+    await app.clock.advance(0)
+    const changes = app.review.store.getState().changes!
+    const holdings = app.wallet.store.getState().balances.holdings!
+    expect(holdings.lamports).toBe(changes.sol.after)
+    expect(holdings.tokens.find((t) => t.mint === changes.tokens[0]!.mint)!.amount).toBe(
+      changes.tokens[0]!.after,
+    )
+    expect(app.urls.filter((url) => url === PROXY)).toEqual([])
+    expect(app.registry.used).toEqual([])
+  })
+
+  it('checks the Review again when another Demo outcome is picked, reaching every state', async () => {
+    const app = await boot('answers', true)
+    app.openReview()
+    await app.clock.advance(1000)
+    app.demoOutcome!.getState().choose('minimum-not-met')
+    await app.clock.advance(3000)
+    expect(app.review.store.getState()).toMatchObject({
+      status: 'failed',
+      failure: { kind: 'minimum-not-met' },
+    })
+    expect(sheet(app)).toContain('This swap would fail')
+
+    app.demoOutcome!.getState().choose('rejected')
+    await app.clock.advance(3000)
+    expect(app.review.store.getState().status).toBe('ready')
+    app.review.store.getState().sign()
+    await app.clock.advance(1200)
+    expect(sheet(app)).toContain('You rejected the swap in your wallet')
+
+    app.demoOutcome!.getState().choose('expired')
+    app.review.store.getState().refresh()
+    await app.clock.advance(3000)
+    app.review.store.getState().sign()
+    await app.clock.advance(1200 + 14_000)
+    expect(sheet(app)).toContain('The swap expired')
+    expect(readOut(recent(app))).toContain('Expired')
+  })
+
+  it('has no Demo outcome control outside demo', () => {
+    const review = createStore(() => ({ status: 'building' }))
+    expect(renderToStaticMarkup(<ReviewSheet review={review as never} />)).not.toContain(
+      'Demo outcome',
+    )
   })
 })

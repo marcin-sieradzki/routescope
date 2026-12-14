@@ -4,6 +4,7 @@
 // after a demo Swap.
 import type { WalletBalances } from '../rpc/rpc.ts'
 import { base58, type ConnectedAccount, type WalletPort } from '../wallet/wallet-standard.ts'
+import type { DemoOutcome } from './demo-chain.ts'
 
 export const DEMO_WALLET = 'Demo wallet'
 
@@ -54,17 +55,29 @@ export interface DemoWallet extends WalletPort {
   setHoldings(holdings: WalletBalances): void
 }
 
+/** How long the pretend approval takes: "Waiting for your wallet" stays on screen that long. */
+export const DEMO_APPROVAL_MS = 1200
+
 export function createDemoWallet({
   address,
   random = (bytes) => {
     crypto.getRandomValues(bytes)
     return bytes
   },
+  outcome = () => 'success',
+  clock,
+  onSent = () => {},
 }: {
   /** The placeholder address the Demo wallet shows and Quotes are built for. */
   address: string
   /** Fills a pretend signature; `crypto.getRandomValues` in the browser. */
   random?: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array
+  /** The Demo outcome the person picked: "rejected in the wallet" is answered here. */
+  outcome?: () => DemoOutcome
+  /** Times the pretend approval; without one the Demo wallet answers at once. */
+  clock?: { after(ms: number, run: () => void): () => void }
+  /** Tells the Demo chain what was sent, under which signature. */
+  onSent?: (transaction: Uint8Array, signature: string) => void
 }): DemoWallet {
   const listeners = new Set<() => void>()
   const account: ConnectedAccount = { wallet: DEMO_WALLET, address }
@@ -96,9 +109,13 @@ export function createDemoWallet({
       connected = false
       notify()
     },
-    async signAndSend() {
+    async signAndSend(transaction) {
       if (!connected) return { kind: 'failed', message: 'No wallet connected' }
-      return { kind: 'sent', signature: base58(random(new Uint8Array(64))) }
+      if (clock) await new Promise<void>((resolve) => clock.after(DEMO_APPROVAL_MS, resolve))
+      if (outcome() === 'rejected') return { kind: 'rejected' }
+      const signature = base58(random(new Uint8Array(64)))
+      onSent(transaction, signature)
+      return { kind: 'sent', signature }
     },
     async balances() {
       return { kind: 'ok', value: holdings }

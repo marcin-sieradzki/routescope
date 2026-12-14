@@ -12,11 +12,11 @@ const STATUS: Record<RecentSwap['status'], { text: string; tone: string } | null
   expired: { text: 'Expired', tone: 'text-muted' },
 }
 
-function Row({ swap, now }: { swap: RecentSwap; now: number }) {
+function Row({ swap, now, demo }: { swap: RecentSwap; now: number; demo: boolean }) {
   const { pay, receive, status } = swap
   const text = `${formatUnits(pay.amount, pay.decimals)} ${pay.symbol} → ${formatUnits(receive.amount, receive.decimals)} ${receive.symbol}`
   const badge = STATUS[status]
-  const landed = status === 'confirmed' || status === 'failed'
+  const landed = !demo && (status === 'confirmed' || status === 'failed')
   return (
     <li className="flex items-center gap-2.5 border-t border-line px-0.5 py-2 text-[13px]">
       <span
@@ -55,7 +55,14 @@ function Row({ swap, now }: { swap: RecentSwap; now: number }) {
 }
 
 /** Recent swaps from this browser for the connected wallet, newest first. */
-export function RecentSwaps({ recent }: { recent: StoreApi<RecentSwapsState> }) {
+export function RecentSwaps({
+  recent,
+  demo = false,
+}: {
+  recent: StoreApi<RecentSwapsState>
+  /** Demo swaps are kept in memory and have no Solscan link (ADR 0009). */
+  demo?: boolean
+}) {
   const swaps = useStore(recent, (s) => s.swaps)
   const [now] = useState(Date.now)
   if (swaps.length === 0) return null
@@ -67,9 +74,10 @@ export function RecentSwaps({ recent }: { recent: StoreApi<RecentSwapsState> }) 
       >
         Recent swaps
       </h3>
+      {demo && <p className="mx-0.5 mt-0 mb-1 text-xs text-muted">Demo: no transaction on-chain</p>}
       <ul aria-labelledby="recent-swaps" className="m-0 flex list-none flex-col p-0">
         {swaps.map((swap) => (
-          <Row key={swap.signature} swap={swap} now={now} />
+          <Row key={swap.signature} swap={swap} now={now} demo={demo} />
         ))}
       </ul>
     </>

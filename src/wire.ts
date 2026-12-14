@@ -2,6 +2,7 @@
 // besides main.tsx that may import every layer.
 import { createBaseReader, type Eip1193Provider } from './adapters/base/base-reader.ts'
 import { createDemoBase } from './adapters/demo/demo-base.ts'
+import { createDemoChain, type DemoTokenInfo } from './adapters/demo/demo-chain.ts'
 import { createDemoWallet } from './adapters/demo/demo-wallet.ts'
 import { createBudget } from './adapters/jupiter/budget.ts'
 import { createJupiter, type Jupiter } from './adapters/jupiter/jupiter.ts'
@@ -9,15 +10,16 @@ import { withRecordedQuotes } from './adapters/jupiter/recorded.ts'
 import { loadRecordings } from './adapters/jupiter/recordings.ts'
 import type { SavedAnswer } from './adapters/jupiter/replay.ts'
 import { createTokenSearch } from './adapters/jupiter/tokens.ts'
-import { createRpc, type RpcUnavailable } from './adapters/rpc/rpc.ts'
+import { createRpc } from './adapters/rpc/rpc.ts'
 import { createSolanaChain, type Chain } from './adapters/solana/chain.ts'
 import { createWalletStandard, type WalletRegistry } from './adapters/wallet/wallet-standard.ts'
 import type { Clock } from './clock.ts'
 import { createBaseFlow, type BaseFlow, type BaseSource } from './flow/base.ts'
+import { createDemoOutcome, type DemoOutcomeState } from './flow/demo-outcome.ts'
 import { createPriorityFeeFlow, type PriorityFeeFlow } from './flow/priority-fee.ts'
 import { canReview, createQuoteLoop, type QuoteLoop } from './flow/quote-loop.ts'
 import { createRecentSwaps, type RecentSwapsFlow } from './flow/recent-swaps.ts'
-import { createReviewFlow, type ReviewFlow, type Signer } from './flow/review.ts'
+import { createReviewFlow, SIGNED_STATUSES, type ReviewFlow, type Signer } from './flow/review.ts'
 import { createTokenPicker, type TokenPicker } from './flow/token-picker.ts'
 import {
   createWalletFlow,
@@ -28,7 +30,9 @@ import {
 } from './flow/wallet.ts'
 import { priceMintsFor } from './flow/wallet-summary.ts'
 import { oneOf, PLACEHOLDER_TAKER } from './model/quote.ts'
-import { SOL } from './model/tokens.ts'
+import { fees } from './model/swap.ts'
+import { LISTED, SOL, type Token } from './model/tokens.ts'
+import type { StoreApi } from 'zustand/vanilla'
 
 export interface Wiring {
   fetch: typeof globalThis.fetch
@@ -82,38 +86,54 @@ function live({ rpcUrl, fetch, wallets, storage, ethereum }: Wiring, jupiter: Ju
   }
 }
 
+/** What the demo's adapters read of the rest of the app. */
+interface DemoContext {
+  outcome: StoreApi<DemoOutcomeState>
+  /** The Swap's tokens, for the decimals of a token account a demo Swap opens. */
+  tokens: () => Token[]
+}
+
 /**
  * The demo never calls the RPC proxy or an installed wallet, and keeps its state in memory. The
- * Demo chain (Simulation, Balance changes, Confirmation) plugs in here beside the Demo wallet;
- * Confirmation asks it `signatureStatuses` and `blockHeight` like the Solana chain.
+ * Demo chain derives the Simulation, Balance changes and Confirmation from the Quote, follows the
+ * Demo outcome, and writes the Demo wallet's balances once a demo Swap is confirmed.
  */
-function demo({ clock, recordings = loadRecordings }: Wiring, jupiter: Jupiter): Adapters {
-  const wallet = createDemoWallet({ address: PLACEHOLDER_TAKER })
+function demo(
+  { clock, recordings = loadRecordings }: Wiring,
+  jupiter: Jupiter,
+  context: DemoContext,
+): Adapters {
+  const outcome = () => context.outcome.getState().outcome
+  const tokenOf = (mint: string): DemoTokenInfo | null => {
+    const token = [...context.tokens(), ...LISTED].find((t) => t.mint === mint)
+    return token
+      ? { decimals: token.decimals, program: token.token2022 ? 'token-2022' : 'token' }
+      : null
+  }
+  const wallet = createDemoWallet({
+    address: PLACEHOLDER_TAKER,
+    outcome,
+    clock,
+    onSent: (transaction, signature) => chain.sent(transaction, signature),
+  })
+  const chain = createDemoChain({
+    address: PLACEHOLDER_TAKER,
+    wallet,
+    outcome,
+    clock,
+    feesOf: (quote) => fees(quote),
+    tokenOf,
+  })
   return {
     mode: 'demo',
     quoteSource: withRecordedQuotes({ live: jupiter, load: recordings, clock }),
     port: wallet,
     signer: wallet,
     balances: wallet,
-    chain: notYetDemoChain,
+    chain,
     storage: memoryStore(),
     base: createDemoBase(),
   }
-}
-
-/**
- * Until the Demo chain lands (ticket #12): the demo's Review says the chain is unavailable, and
- * a demo Swap would stay "Sending, confirming".
- */
-const unavailable = (): Promise<RpcUnavailable> =>
-  Promise.resolve({ kind: 'unavailable', reason: 'refused', status: 501 })
-const notYetDemoChain: Chain = {
-  build: () => Promise.reject(new Error('The Demo chain is not built yet')),
-  accounts: unavailable,
-  simulate: unavailable,
-  blockHeight: unavailable,
-  signatureStatuses: unavailable,
-  priorityFees: unavailable,
 }
 
 function memoryStore(): KeyValueStore {
@@ -134,6 +154,8 @@ export function wire(wiring: Wiring): {
   review: ReviewFlow
   recentSwaps: RecentSwapsFlow
   base: BaseFlow
+  /** The Demo outcome control; only in demo. */
+  demoOutcome: StoreApi<DemoOutcomeState> | null
   /** "Review swap": opens the Review on the current Quote for the connected wallet. */
   openReview(): void
 } {
@@ -141,7 +163,24 @@ export function wire(wiring: Wiring): {
   // One budget for every Jupiter call (ADR 0007).
   const budget = createBudget({ fetch, clock })
   const jupiter = createJupiter({ budget })
-  const adapters = wiring.demo ? demo(wiring, jupiter) : live(wiring, jupiter)
+  // Picking another Demo outcome checks the open Review again under it, before Sign.
+  const demoOutcome = wiring.demo
+    ? createDemoOutcome({
+        onChange() {
+          const { status, refresh } = review.store.getState()
+          if (status !== 'closed' && !SIGNED_STATUSES.includes(status)) refresh()
+        },
+      })
+    : null
+  const adapters = demoOutcome
+    ? demo(wiring, jupiter, {
+        outcome: demoOutcome.store,
+        tokens: () => {
+          const { pay, receive } = quotes.store.getState()
+          return [pay, receive]
+        },
+      })
+    : live(wiring, jupiter)
   const quotes = createQuoteLoop({ source: adapters.quoteSource, clock })
   if (adapters.mode === 'demo') quotes.setPayAmount(DEMO_PAY_AMOUNT)
   const wallet = createWalletFlow({
@@ -188,6 +227,7 @@ export function wire(wiring: Wiring): {
     review,
     recentSwaps,
     base,
+    demoOutcome: demoOutcome?.store ?? null,
     openReview() {
       const state = quotes.store.getState()
       const account = wallet.store.getState().account

@@ -1,8 +1,14 @@
 import { Button } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog'
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from '@ui-sdk/react/segmented-control'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
+import { DEMO_OUTCOMES, type DemoOutcome, type DemoOutcomeState } from '../flow/demo-outcome.ts'
 import type { Token } from '../flow/quote-loop.ts'
 import {
   canSign,
@@ -114,7 +120,7 @@ function Step({ tone, text, sub }: { tone: StepTone; text: string; sub: string }
   )
 }
 
-function Steps({ state }: { state: ReviewState }) {
+function Steps({ state, demo }: { state: ReviewState; demo: boolean }) {
   const { status, built, simulation, changes, nothingElse, failure, pay } = state
   const building = status === 'building'
   const tables = built ? Object.keys(built.quote.addressesByLookupTableAddress).length : 0
@@ -130,10 +136,16 @@ function Steps({ state }: { state: ReviewState }) {
       <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
         <Step
           tone={built ? 'done' : building ? 'active' : 'waiting'}
-          text="Built the swap transaction for your wallet"
+          text={
+            demo
+              ? 'Built a demo transaction from the Quote'
+              : 'Built the swap transaction for your wallet'
+          }
           sub={
             built
-              ? `Jupiter /build · v0 transaction, ${tables} lookup table${tables === 1 ? '' : 's'}`
+              ? demo
+                ? 'derived from the Quote · Jupiter /build · nothing goes on-chain'
+                : `Jupiter /build · v0 transaction, ${tables} lookup table${tables === 1 ? '' : 's'}`
               : building
                 ? 'working…'
                 : 'waiting'
@@ -143,8 +155,20 @@ function Steps({ state }: { state: ReviewState }) {
           tone={
             simulated ? (failure ? 'bad' : 'done') : status === 'simulating' ? 'active' : 'waiting'
           }
-          text="Simulated it on mainnet with simulateTransaction"
-          sub={simulated ? simulatedSub : status === 'simulating' ? 'working…' : 'waiting'}
+          text={
+            demo
+              ? 'Derived the Simulation from the Quote'
+              : 'Simulated it on mainnet with simulateTransaction'
+          }
+          sub={
+            simulated
+              ? demo
+                ? `not a mainnet Simulation · ${simulatedSub}`
+                : simulatedSub
+              : status === 'simulating'
+                ? 'working…'
+                : 'waiting'
+          }
         />
         {checked && changes && nothingElse && (
           <Step
@@ -182,7 +206,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'pos
   )
 }
 
-function Changes({ state }: { state: ReviewState }) {
+function Changes({ state, demo }: { state: ReviewState; demo: boolean }) {
   const { changes } = state
   if (!changes) return null
   const { sol } = changes
@@ -194,7 +218,7 @@ function Changes({ state }: { state: ReviewState }) {
       className="rounded-2xl border border-line bg-well px-3.5 py-3"
     >
       <h3 id="balance-changes" className="m-0 mb-1.5 text-xs font-normal text-muted">
-        Simulated balance changes
+        {demo ? 'Balance changes, derived from the Quote' : 'Simulated balance changes'}
       </h3>
       <dl className="m-0">
         <Row label="SOL" value={signedSol(sol.change)} tone={sol.change < 0n ? 'neg' : 'pos'} />
@@ -305,7 +329,14 @@ function Notes({ state }: { state: ReviewState }) {
   )
 }
 
-function Solscan({ signature }: { signature: string }) {
+function Solscan({ signature, demo }: { signature: string; demo: boolean }) {
+  if (demo)
+    return (
+      <span className="text-[13px]">
+        Signature <span className="font-number">{shortSignature(signature)}</span> · Demo: no
+        transaction on-chain
+      </span>
+    )
   return (
     <span className="text-[13px]">
       Signature <span className="font-number">{shortSignature(signature)}</span> ·{' '}
@@ -322,7 +353,7 @@ function Solscan({ signature }: { signature: string }) {
 }
 
 /** What happened to the Swap once "Sign in wallet" was pressed (ADR 0003). */
-function Outcome({ state }: { state: ReviewState }) {
+function Outcome({ state, demo }: { state: ReviewState; demo: boolean }) {
   const { status, sent, walletError } = state
   if (status === 'confirmed' && sent)
     return (
@@ -349,7 +380,7 @@ function Outcome({ state }: { state: ReviewState }) {
           <span className="font-semibold text-pos">
             Swap confirmed in slot {sent.slot?.toLocaleString('en-US')}
           </span>
-          <Solscan signature={sent.signature} />
+          <Solscan signature={sent.signature} demo={demo} />
         </span>
       </div>
     )
@@ -359,7 +390,7 @@ function Outcome({ state }: { state: ReviewState }) {
       <p className="m-0 mt-1 leading-normal">{body}</p>
       {signature && (
         <p className="m-0 mt-1">
-          <Solscan signature={signature} />
+          <Solscan signature={signature} demo={demo} />
         </p>
       )}
     </div>
@@ -386,6 +417,54 @@ function Outcome({ state }: { state: ReviewState }) {
     default:
       return null
   }
+}
+
+const OUTCOME_NAMES: Record<DemoOutcome, string> = {
+  success: 'Success',
+  'minimum-not-met': 'Minimum received not met',
+  rejected: 'Rejected in wallet',
+  expired: 'Expired',
+}
+
+/** The Demo outcome control (ADR 0009): what the next demo Swap does. */
+function DemoOutcomeControl({
+  control,
+  status,
+}: {
+  control: StoreApi<DemoOutcomeState>
+  status: ReviewState['status']
+}) {
+  const { outcome, choose } = useStore(control)
+  const busy = status === 'signing' || status === 'sending'
+  return (
+    <div>
+      <div id="demo-outcome-label" className="mb-2 text-[13px] font-semibold">
+        Demo outcome
+      </div>
+      <SegmentedControl
+        aria-labelledby="demo-outcome-label"
+        aria-describedby="demo-outcome-help"
+        value={outcome}
+        onValueChange={(value) => choose(value as DemoOutcome)}
+        className="grid grid-cols-4 gap-0.5 rounded-[18px] border border-line bg-well p-[3px]"
+      >
+        <SegmentedControlIndicator className="rounded-[15px] border-line-2 bg-chip not-data-visible:hidden" />
+        {DEMO_OUTCOMES.map((value) => (
+          <SegmentedControlItem
+            key={value}
+            value={value}
+            disabled={busy}
+            className="min-h-12 rounded-[15px] border-0 bg-transparent px-1 text-[12px] leading-tight font-semibold text-muted data-checked:text-text data-disabled:opacity-60"
+          >
+            {OUTCOME_NAMES[value]}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      <p id="demo-outcome-help" className="mx-0.5 mt-1.5 mb-0 text-xs leading-normal text-muted">
+        What the next demo swap does. Nothing is signed or sent.
+      </p>
+    </div>
+  )
 }
 
 function MainButton({ state }: { state: ReviewState }) {
@@ -489,8 +568,16 @@ function Amounts({ state }: { state: ReviewState }) {
 }
 
 /** The Review sheet (ADR 0010): a dialog on desktop, a bottom sheet on phones. Loaded on open. */
-export default function ReviewSheet({ review }: { review: StoreApi<ReviewState> }) {
+export default function ReviewSheet({
+  review,
+  demoOutcome = null,
+}: {
+  review: StoreApi<ReviewState>
+  /** The Demo outcome control: present only in demo, where checks are derived from the Quote. */
+  demoOutcome?: StoreApi<DemoOutcomeState> | null
+}) {
   const state = useStore(review)
+  const demo = demoOutcome !== null
   return (
     <Dialog
       open={state.status !== 'closed'}
@@ -521,13 +608,16 @@ export default function ReviewSheet({ review }: { review: StoreApi<ReviewState> 
         </div>
         <Amounts state={state} />
         <Notes state={state} />
-        {state.status !== 'refused' && <Steps state={state} />}
+        {state.status !== 'refused' && <Steps state={state} demo={demo} />}
         <Failure state={state} />
-        {state.status !== 'failed' && <Changes state={state} />}
-        <Outcome state={state} />
+        {state.status !== 'failed' && <Changes state={state} demo={demo} />}
+        <Outcome state={state} demo={demo} />
+        {demoOutcome && <DemoOutcomeControl control={demoOutcome} status={state.status} />}
         <MainButton state={state} />
         <p className="m-0 text-center text-xs leading-normal text-muted">
-          Your wallet may add to this transaction before it signs.
+          {demo
+            ? 'Demo: nothing is signed or sent on-chain.'
+            : 'Your wallet may add to this transaction before it signs.'}
         </p>
       </DialogContent>
     </Dialog>

@@ -20,19 +20,20 @@ import { wire } from './wire.ts'
 // The RPC proxy is always called at its absolute URL (ADR 0011).
 // `?demo` is read once here; entering or leaving demo reloads into the other mode (ADR 0009).
 const boot = bootMode(location.href, sessionStorage)
-const { quotes, tokens, wallet, priorityFee, review, recentSwaps, base, openReview } = wire({
-  fetch: window.fetch.bind(window),
-  clock: systemClock,
-  rpcUrl: new URL('/api/rpc', location.origin).href,
-  wallets: getWallets(),
-  storage: localStorage,
-  demo: boot.demo,
-  // Phantom's EVM provider for the Base panel: EIP-6963 announcements, else the legacy injection.
-  ethereum: {
-    events: window,
-    phantom: () => (window as { phantom?: { ethereum?: Eip1193Provider } }).phantom?.ethereum,
-  },
-})
+const { quotes, tokens, wallet, priorityFee, review, recentSwaps, base, demoOutcome, openReview } =
+  wire({
+    fetch: window.fetch.bind(window),
+    clock: systemClock,
+    rpcUrl: new URL('/api/rpc', location.origin).href,
+    wallets: getWallets(),
+    storage: localStorage,
+    demo: boot.demo,
+    // Phantom's EVM provider for the Base panel: EIP-6963 announcements, else the legacy injection.
+    ethereum: {
+      events: window,
+      phantom: () => (window as { phantom?: { ethereum?: Eip1193Provider } }).phantom?.ethereum,
+    },
+  })
 // The Quote loop pauses while the tab is hidden or the browser is offline (ADR 0007).
 quotes.setVisible(document.visibilityState === 'visible')
 quotes.setOnline(navigator.onLine)
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
       refreshPriorityFee={priorityFee.refresh}
       openReview={openReview}
       base={base.store}
+      demoOutcome={demoOutcome}
     />
   </StrictMode>,
 )

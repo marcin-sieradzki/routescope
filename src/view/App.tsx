@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { BaseState } from '../flow/base.ts'
+import type { DemoOutcomeState } from '../flow/demo-outcome.ts'
 import type { PriorityFeeState } from '../flow/priority-fee.ts'
 import type { QuoteState } from '../flow/quote-loop.ts'
 import type { RecentSwapsState } from '../flow/recent-swaps.ts'
@@ -24,14 +25,20 @@ const ConnectDialog = lazy(() => import('./ConnectDialog.tsx'))
 const ReviewSheet = lazy(() => import('./ReviewSheet.tsx'))
 
 /** Mounted from the first open on, so the sheet can animate out and its chunk loads on demand. */
-function Review({ review }: { review: StoreApi<ReviewState> }) {
+function Review({
+  review,
+  demoOutcome,
+}: {
+  review: StoreApi<ReviewState>
+  demoOutcome: StoreApi<DemoOutcomeState> | null
+}) {
   const open = useStore(review, (s) => s.status !== 'closed')
   const [used, setUsed] = useState(false)
   if (open && !used) setUsed(true)
   if (!used && !open) return null
   return (
     <Suspense fallback={null}>
-      <ReviewSheet review={review} />
+      <ReviewSheet review={review} demoOutcome={demoOutcome} />
     </Suspense>
   )
 }
@@ -91,6 +98,7 @@ export function App({
   refreshPriorityFee,
   openReview,
   base,
+  demoOutcome = null,
 }: {
   quotes: StoreApi<QuoteState>
   wallet: StoreApi<WalletState>
@@ -103,6 +111,8 @@ export function App({
   refreshPriorityFee: () => void
   openReview: () => void
   base: StoreApi<BaseState>
+  /** The Demo outcome control, in demo only. */
+  demoOutcome?: StoreApi<DemoOutcomeState> | null
 }) {
   const state = useStore(quotes)
   const walletState = useStore(wallet)
@@ -112,7 +122,7 @@ export function App({
     <>
       <Header wallet={wallet} demo={demo} />
       <Connect wallet={wallet} demo={demo} />
-      <Review review={review} />
+      <Review review={review} demoOutcome={demoOutcome} />
       <main className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-3.5 px-3 pt-3 pb-5 lg:flex-row lg:gap-[18px] lg:px-6 lg:pt-5 lg:pb-6">
         <div className="flex w-full min-w-0 flex-col gap-3.5 lg:w-[420px] lg:flex-none">
           <SwapCard
@@ -124,7 +134,7 @@ export function App({
             openReview={openReview}
           />
           <WalletPanel wallet={walletState} quotes={state}>
-            <RecentSwaps recent={recentSwaps} />
+            <RecentSwaps recent={recentSwaps} demo={demo.active} />
           </WalletPanel>
           <BasePanel base={baseState} />
         </div>
