@@ -68,9 +68,18 @@ export type QuoteAnswer =
   | { kind: 'failed'; reason: 'network' }
   | { kind: 'failed'; reason: 'server' | 'bad-response'; status: number }
 
+/** USD per whole token, by mint; a mint Jupiter has no price for is left out. */
+export type PriceAnswer =
+  | { kind: 'prices'; prices: Record<string, number> }
+  | { kind: 'rate-limited'; resetAt: number }
+  | { kind: 'failed'; reason: 'network' }
+  | { kind: 'failed'; reason: 'server' | 'bad-response'; status: number }
+
 export interface Jupiter {
   /** A Quote from `/build` (ADR 0002). Rejects only with an AbortError. */
   quote(request: QuoteRequest, call: BudgetCall): Promise<QuoteAnswer>
+  /** USD prices from Price v3, through the same budget. Rejects only with an AbortError. */
+  prices(mints: string[], call: BudgetCall): Promise<PriceAnswer>
 }
 
 export function createJupiter({
@@ -115,6 +124,34 @@ export function createJupiter({
       if (response.status >= 500)
         return { kind: 'failed', reason: 'server', status: response.status }
       return { kind: 'failed', reason: 'bad-response', status: response.status }
+    },
+    async prices(mints, call) {
+      let response: Response
+      try {
+        response = await budget.fetch(`${base}/price/v3?ids=${mints.join(',')}`, call)
+      } catch (error) {
+        if (error instanceof RateLimited) return { kind: 'rate-limited', resetAt: error.resetAt }
+        if (isAbort(error)) throw error
+        return { kind: 'failed', reason: 'network' }
+      }
+      if (response.status >= 500)
+        return { kind: 'failed', reason: 'server', status: response.status }
+      let body: unknown
+      try {
+        body = await response.json()
+      } catch (error) {
+        if (isAbort(error)) throw error
+        body = undefined
+      }
+      if (!response.ok || !isRecord(body))
+        return { kind: 'failed', reason: 'bad-response', status: response.status }
+      const prices: Record<string, number> = {}
+      for (const mint of mints) {
+        const entry = body[mint]
+        const usd = isRecord(entry) ? Number(entry.usdPrice) : NaN
+        if (Number.isFinite(usd) && usd > 0) prices[mint] = usd
+      }
+      return { kind: 'prices', prices }
     },
   }
 }

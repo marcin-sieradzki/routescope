@@ -3,6 +3,7 @@ import oneSol from '../../../fixtures/jupiter/build-1-sol-usdc.json'
 import fiveThousandSol from '../../../fixtures/jupiter/build-5000-sol-usdc.json'
 import noRoute from '../../../fixtures/jupiter/build-no-route.json'
 import limited from '../../../fixtures/jupiter/build-429.json'
+import solJupPrices from '../../../fixtures/jupiter/price-sol-jup.json'
 import { fakeClock } from '../../test-clock.ts'
 import { createBudget, Priority } from './budget.ts'
 import { createJupiter, type QuoteRequest } from './jupiter.ts'
@@ -144,5 +145,54 @@ describe('Jupiter adapter', () => {
     void jupiter.quote(request(2_000_000_000n), best)
     await clock.advance(5000)
     expect(calls.map((c) => c.at)).toEqual([START, START + 2200])
+  })
+})
+
+describe('Jupiter adapter: Price v3', () => {
+  const JUP = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
+  const prices = { priority: Priority.prices }
+
+  it('asks /price/v3 for the mints and answers USD per whole token', async () => {
+    const { jupiter, calls } = answering(solJupPrices)
+    const answer = await jupiter.prices([SOL, JUP], prices)
+    const url = new URL(calls[0]!.url)
+    expect(url.origin + url.pathname).toBe('https://api.jup.ag/price/v3')
+    expect(url.searchParams.get('ids')).toBe(`${SOL},${JUP}`)
+    expect(answer).toEqual({ kind: 'prices', prices: { [SOL]: 57.98412, [JUP]: 0.41207 } })
+  })
+
+  it('leaves out a mint Jupiter has no price for', async () => {
+    const { jupiter } = jupiterAnswering(() =>
+      Response.json({ [SOL]: { usdPrice: 57.98, decimals: 9 }, [JUP]: null }),
+    )
+    expect(await jupiter.prices([SOL, JUP], prices)).toEqual({
+      kind: 'prices',
+      prices: { [SOL]: 57.98 },
+    })
+  })
+
+  it('answers rate-limited after a 429 and failed for a lost network', async () => {
+    const { jupiter } = answering(limited)
+    expect(await jupiter.prices([SOL], prices)).toMatchObject({ kind: 'rate-limited' })
+    const offline = jupiterAnswering(() => Promise.reject(new TypeError('Failed to fetch')))
+    expect(await offline.jupiter.prices([SOL], prices)).toEqual({
+      kind: 'failed',
+      reason: 'network',
+    })
+  })
+
+  it('goes through the same budget, after a best Quote waiting with it', async () => {
+    const { jupiter, calls, clock } = jupiterAnswering((url) =>
+      url.includes('/price/') ? replay(solJupPrices) : replay(oneSol),
+    )
+    void jupiter.quote(request(1n), best)
+    void jupiter.prices([SOL], prices)
+    void jupiter.quote(request(2n), best)
+    await clock.advance(5000)
+    expect(calls.map((c) => [new URL(c.url).pathname, c.at])).toEqual([
+      ['/swap/v2/build', START],
+      ['/swap/v2/build', START + 2200],
+      ['/price/v3', START + 4400],
+    ])
   })
 })

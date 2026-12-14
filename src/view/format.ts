@@ -17,3 +17,26 @@ export function formatUnits(amount: bigint, decimals: number): string {
     ? `${whole}.${fraction.slice(0, 2)}`
     : `${whole}.${fraction}`
 }
+
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+/** A USD value, display only (ADR 0006). */
+export const formatUsd = (value: number): string => usd.format(value)
+
+/** One token in the other: two decimals from 1, six under it. */
+export const formatRate = (value: number): string =>
+  value >= 1
+    ? value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : value.toFixed(6)
+
+export function formatPercent(percent: number): string {
+  if (percent === 0) return '0%'
+  if (percent < 0.01) return '<0.01%'
+  return `${percent.toFixed(2)}%`
+}
+
+/** Lamports as SOL, rounded up to six decimals so a fee never reads as less than it is. */
+export function formatSol(lamports: bigint): string {
+  const micro = (lamports + 999n) / 1000n
+  return `${micro / 1_000_000n}.${(micro % 1_000_000n).toString().padStart(6, '0')} SOL`
+}

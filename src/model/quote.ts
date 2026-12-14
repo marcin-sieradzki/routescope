@@ -1,6 +1,7 @@
 // The Swap model's view of a Quote. The Jupiter adapter parses it into plain values; the Flow
 // reads these names from here, never from the adapter (ADR 0005).
 export type {
+  PriceAnswer,
   Quote,
   QuoteAnswer,
   QuoteRequest,
