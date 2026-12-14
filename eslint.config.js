@@ -24,7 +24,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['scripts/**', 'api/**', '*.config.{js,ts}'],
+    files: ['scripts/**', 'api/**', 'capture/save*.ts', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   // Four layers, each importing only the one below (ADR 0005). src/main.tsx and src/wire.ts

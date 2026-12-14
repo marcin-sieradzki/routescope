@@ -39,3 +39,18 @@ Locally, `npm run dev` mounts the same handler through a Vite middleware. Put `H
 
 1. Project settings, Environment Variables: add `HELIUS_API_KEY` for Production and Preview. Leave "Automatically expose System Environment Variables" on: the proxy reads `VERCEL_URL` and `VERCEL_BRANCH_URL` to accept this project's previews.
 2. Firewall, Rate limiting, add the one rule Hobby allows: name `rpc-proxy`; if Request Path equals `/api/rpc`; Fixed Window, 60 s, 120 requests, keyed by IP; action Rate Limit (answers 429). Publish.
+
+## Captures
+
+Tests and the demo's Recorded quotes replay saved answers from `fixtures/` ([testing seams](docs/testing-seams.md)). Until they are recorded, those are hand-made stand-ins marked `"capturedAt": "hand-made"`. `npm run capture` records the real ones: it starts the dev server with the RPC proxy and opens a capture page ([capture/](capture)) that asks Jupiter and the proxy exactly as the app does and writes each answer over the fixture of the same name, with `capturedAt` set to the time it was recorded.
+
+1. Put `HELIUS_API_KEY=...` in `.env.local`.
+2. Run `npm run capture`; the page opens in the browser (use Chrome; Jupiter and Helius are blocked from cloud sessions).
+3. Type a wallet address for the Simulations, or leave it empty to skip them. Any wallet holding a little over 1 SOL works, because Simulations skip signature checks and nothing is signed or sent. The address, its balances and token accounts end up in this public repo, so prefer a throwaway wallet. Optionally paste up to 10 signatures for `getSignatureStatuses`.
+4. Press "Record the Captures". Jupiter is paced through the app's budget (one call per 2.2 s), so a full run takes a few minutes; the two Minimum received not met Simulations quote at a 0 bps Slippage limit and wait 20 s for the price to move, up to 6 tries each.
+5. Last, press "Record a 429", which bursts the 1 SOL Quote past the budget until Jupiter refuses.
+6. Run `npm run check`, fix tests that asserted hand-made numbers, and review the diff in `fixtures/` before committing.
+
+What it records: the 1, 250 and 5,000 SOL Quotes, the 5,000 SOL Single-DEX alternatives the tests name (BisonFi, Whirlpool, Raydium CLMM, Scorch with no route) and the alternatives the app picks for each preset (new `build-<size>-sol-usdc-<dex>.json` files, which the demo's Recorded quotes pick up), no route, a 429, Price v3, token search, block height, priority fees, the wallet's balances and accounts, signature statuses, and the Review of 1 SOL to USDC (build, before-state, Simulation), Minimum received not met and not enough SOL (`review/simulate-sol-usdc-not-enough-sol.json`, new), plus 1 SOL to JUP Simulations for the RPC adapter's tests.
+
+An answer that is not what the fixture stands for (Scorch finding a route, a failed Simulation where a success is wanted, "RPC unavailable") is shown on the page and not saved. `/capture/save` refuses any file holding the Helius key or an `api-key=` parameter, and writes only `jupiter/`, `rpc/` and `review/` names under `fixtures/`. Not recorded, left hand-made: `review/simulate-authority-changes.json` and `review/get-multiple-accounts-token-2022-mints.json` (a made-up drainer transaction and a made-up transfer-fee mint), and `base/` (the Base panel's).

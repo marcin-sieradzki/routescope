@@ -8,5 +8,6 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "fixtures/**/*.json"]
+  "include": ["src", "capture", "fixtures/**/*.json"],
+  "exclude": ["capture/save.ts", "capture/save.test.ts"]
 }

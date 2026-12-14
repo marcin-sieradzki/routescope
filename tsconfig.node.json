@@ -6,5 +6,12 @@
     "lib": ["ES2023"],
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "eslint.config.js", "scripts", "api"]
+  "include": [
+    "vite.config.ts",
+    "eslint.config.js",
+    "scripts",
+    "api",
+    "capture/save.ts",
+    "capture/save.test.ts"
+  ]
 }
