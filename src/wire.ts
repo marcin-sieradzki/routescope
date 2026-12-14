@@ -1,5 +1,7 @@
 // The entry point's wiring (ADR 0005): real or Demo adapters into the Flow. The only module
 // besides main.tsx that may import every layer.
+import { createBaseReader, type Eip1193Provider } from './adapters/base/base-reader.ts'
+import { createDemoBase } from './adapters/demo/demo-base.ts'
 import { createDemoWallet } from './adapters/demo/demo-wallet.ts'
 import { createBudget } from './adapters/jupiter/budget.ts'
 import { createJupiter, type Jupiter } from './adapters/jupiter/jupiter.ts'
@@ -11,6 +13,7 @@ import { createRpc, type RpcUnavailable } from './adapters/rpc/rpc.ts'
 import { createSolanaChain, type Chain } from './adapters/solana/chain.ts'
 import { createWalletStandard, type WalletRegistry } from './adapters/wallet/wallet-standard.ts'
 import type { Clock } from './clock.ts'
+import { createBaseFlow, type BaseFlow, type BaseSource } from './flow/base.ts'
 import { createPriorityFeeFlow, type PriorityFeeFlow } from './flow/priority-fee.ts'
 import { canReview, createQuoteLoop, type QuoteLoop } from './flow/quote-loop.ts'
 import { createRecentSwaps, type RecentSwapsFlow } from './flow/recent-swaps.ts'
@@ -39,7 +42,12 @@ export interface Wiring {
   demo?: boolean
   /** The Captures behind the demo's Recorded quotes; lazy chunks by default. */
   recordings?: () => Promise<SavedAnswer[]>
+  /** Where Phantom's EVM provider is found for the Base panel (ADR 0016): `window` in the browser. */
+  ethereum?: { events?: EventTarget; phantom?: () => Eip1193Provider | undefined }
 }
+
+/** The Base panel shows only for Phantom (or the Demo wallet, ADR 0016). */
+const PHANTOM = 'Phantom'
 
 /** The demo opens on 5,000 SOL to USDC, so the first screen shows a Split (ADR 0009). */
 const DEMO_PAY_AMOUNT = 5_000n * oneOf(SOL.decimals)
@@ -55,9 +63,11 @@ interface Adapters {
   /** The chain side of the Review (ADR 0010): mainnet through the proxy, or the Demo chain. */
   chain: Chain
   storage: KeyValueStore
+  /** The Base panel's reader: Phantom's EVM side, or the Demo wallet's pretend one. */
+  base: BaseSource
 }
 
-function live({ rpcUrl, fetch, wallets, storage }: Wiring, jupiter: Jupiter): Adapters {
+function live({ rpcUrl, fetch, wallets, storage, ethereum }: Wiring, jupiter: Jupiter): Adapters {
   const rpc = createRpc({ fetch, url: rpcUrl })
   const port = createWalletStandard({ wallets })
   return {
@@ -68,6 +78,7 @@ function live({ rpcUrl, fetch, wallets, storage }: Wiring, jupiter: Jupiter): Ad
     balances: rpc,
     chain: createSolanaChain({ rpc }),
     storage,
+    base: createBaseReader({ ...ethereum, fetch }),
   }
 }
 
@@ -86,6 +97,7 @@ function demo({ clock, recordings = loadRecordings }: Wiring, jupiter: Jupiter):
     balances: wallet,
     chain: notYetDemoChain,
     storage: memoryStore(),
+    base: createDemoBase(),
   }
 }
 
@@ -121,6 +133,7 @@ export function wire(wiring: Wiring): {
   priorityFee: PriorityFeeFlow
   review: ReviewFlow
   recentSwaps: RecentSwapsFlow
+  base: BaseFlow
   /** "Review swap": opens the Review on the current Quote for the connected wallet. */
   openReview(): void
 } {
@@ -152,6 +165,7 @@ export function wire(wiring: Wiring): {
     const { account, refreshBalances } = wallet.store.getState()
     if (swap.status !== 'expired' && account?.address === address) refreshBalances()
   })
+  const base = createBaseFlow({ source: adapters.base })
   // Quotes are built for the connected wallet, and its held tokens are priced for its total.
   wallet.store.subscribe((state, before) => {
     if (state.account?.address !== before.account?.address) {
@@ -160,6 +174,10 @@ export function wire(wiring: Wiring): {
     }
     if (state.balances.holdings !== before.balances.holdings)
       quotes.watchPrices(priceMintsFor(state.balances.holdings))
+    const account = state.account
+    base.follow(
+      account && (adapters.mode === 'demo' || account.wallet === PHANTOM) ? account.address : null,
+    )
   })
   return {
     mode: adapters.mode,
@@ -169,6 +187,7 @@ export function wire(wiring: Wiring): {
     priorityFee,
     review,
     recentSwaps,
+    base,
     openReview() {
       const state = quotes.store.getState()
       const account = wallet.store.getState().account

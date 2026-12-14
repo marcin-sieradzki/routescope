@@ -1,0 +1,30 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Ethereum's JSON-RPC spec until real Captures replace it (ticket #14). USDC's balanceOf on Base for the same account: 310.00 USDC (6 decimals).",
+  "request": {
+    "url": "https://mainnet.base.org",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "eth_call",
+      "params": [
+        {
+          "to": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "data": "0x70a082310000000000000000000000004a1c8f3e2b7d6a5c9e0f1b2a3c4d5e6f7a8b9e2f"
+        },
+        "latest"
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": "0x00000000000000000000000000000000000000000000000000000000127a3980"
+    }
+  }
+}

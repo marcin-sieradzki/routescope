@@ -9,8 +9,10 @@ const DISCS: Record<string, [from: string, to: string, ink: string]> = {
   JTO: ['#F5DC6A', '#D1A21F', '#2A1F00'],
   mSOL: ['#FF9BD2', '#E65AA8', '#3A0A26'],
   WIF: ['#E3D0AE', '#A8895A', '#2B1E08'],
+  ETH: ['#8EA2F5', '#4A5BC4', '#FFFFFF'],
+  BASE: ['#2B6BF0', '#1640B8', '#FFFFFF'],
 }
-const GLYPHS: Record<string, string> = { USDC: '$', mSOL: 'm', JTO: 'Jt' }
+const GLYPHS: Record<string, string> = { USDC: '$', mSOL: 'm', JTO: 'Jt', ETH: 'Ξ' }
 
 export function discOf(symbol: string): { from: string; to: string; ink: string } {
   const [from, to, ink] = DISCS[symbol] ?? DISCS.SOL!

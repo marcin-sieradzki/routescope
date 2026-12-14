@@ -1,12 +1,14 @@
 import { lazy, Suspense, useState } from 'react'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
+import type { BaseState } from '../flow/base.ts'
 import type { PriorityFeeState } from '../flow/priority-fee.ts'
 import type { QuoteState } from '../flow/quote-loop.ts'
 import type { RecentSwapsState } from '../flow/recent-swaps.ts'
 import type { ReviewState } from '../flow/review.ts'
 import type { WalletState } from '../flow/wallet.ts'
 import type { DemoControl } from './demo.ts'
+import { BasePanel } from './BasePanel.tsx'
 import { DemoBanner } from './DemoBanner.tsx'
 import { RecentSwaps } from './RecentSwaps.tsx'
 import { RoutePanel } from './RoutePanel.tsx'
@@ -88,6 +90,7 @@ export function App({
   priorityFee,
   refreshPriorityFee,
   openReview,
+  base,
 }: {
   quotes: StoreApi<QuoteState>
   wallet: StoreApi<WalletState>
@@ -99,10 +102,12 @@ export function App({
   priorityFee: StoreApi<PriorityFeeState>
   refreshPriorityFee: () => void
   openReview: () => void
+  base: StoreApi<BaseState>
 }) {
   const state = useStore(quotes)
   const walletState = useStore(wallet)
   const feeState = useStore(priorityFee)
+  const baseState = useStore(base)
   return (
     <>
       <Header wallet={wallet} demo={demo} />
@@ -121,6 +126,7 @@ export function App({
           <WalletPanel wallet={walletState} quotes={state}>
             <RecentSwaps recent={recentSwaps} />
           </WalletPanel>
+          <BasePanel base={baseState} />
         </div>
         <div className="flex w-full min-w-0 flex-1 flex-col gap-3.5">
           <RouteStory state={state} setPayAmount={setPayAmount} />
