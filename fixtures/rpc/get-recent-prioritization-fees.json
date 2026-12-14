@@ -1,0 +1,625 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). 150 recent slots for the Jupiter program, fees in micro-lamports per compute unit.",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getRecentPrioritizationFees",
+      "params": [["JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"]]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": [
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214427
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214428
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214429
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214430
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214431
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214432
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214433
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214434
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214435
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214436
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214437
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214438
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214439
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214440
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214441
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214442
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214443
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214444
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214445
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214446
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214447
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214448
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214449
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214450
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214451
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214452
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214453
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214454
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214455
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214456
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214457
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214458
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214459
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214460
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214461
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214462
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214463
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214464
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214465
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214466
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214467
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214468
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214469
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214470
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214471
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214472
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214473
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214474
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214475
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214476
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214477
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214478
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214479
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214480
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214481
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214482
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214483
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214484
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214485
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214486
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214487
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214488
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214489
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214490
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214491
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214492
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214493
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214494
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214495
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214496
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214497
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214498
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214499
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214500
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214501
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214502
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214503
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214504
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214505
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214506
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214507
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214508
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214509
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214510
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214511
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214512
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214513
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214514
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214515
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214516
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214517
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214518
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214519
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214520
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214521
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214522
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214523
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214524
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214525
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214526
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214527
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214528
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214529
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214530
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214531
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214532
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214533
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214534
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214535
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214536
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214537
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214538
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214539
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214540
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214541
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214542
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214543
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214544
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214545
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214546
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214547
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214548
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214549
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214550
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214551
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214552
+        },
+        {
+          "prioritizationFee": 420000,
+          "slot": 389214553
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214554
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214555
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214556
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214557
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214558
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214559
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214560
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214561
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214562
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214563
+        },
+        {
+          "prioritizationFee": 12000,
+          "slot": 389214564
+        },
+        {
+          "prioritizationFee": 150000,
+          "slot": 389214565
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214566
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214567
+        },
+        {
+          "prioritizationFee": 1000,
+          "slot": 389214568
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214569
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214570
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214571
+        },
+        {
+          "prioritizationFee": 100000,
+          "slot": 389214572
+        },
+        {
+          "prioritizationFee": 25000,
+          "slot": 389214573
+        },
+        {
+          "prioritizationFee": 0,
+          "slot": 389214574
+        },
+        {
+          "prioritizationFee": 5000,
+          "slot": 389214575
+        },
+        {
+          "prioritizationFee": 50000,
+          "slot": 389214576
+        }
+      ]
+    }
+  }
+}

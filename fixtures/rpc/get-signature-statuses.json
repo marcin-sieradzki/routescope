@@ -1,0 +1,73 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). A finalized swap, a confirmed one that failed on-chain, and one not found.",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getSignatureStatuses",
+      "params": [
+        [
+          "sa5AoBu8HTyRquEorMasCotmRmsQJw8SgEzNXoEmUqECYsZjczcpQMzZRmVxe2NmPbrupbVwDjJ6Wrt1yWJ9xMg",
+          "3e1gyVa3XEDTgPpxWWjMrWkke5hQfXYA5778QFpDbBfv1xocdPG7V2xWt16NYiKpbwWXnBmdfGVRVeAt1d9DHLY9",
+          "3PYn7ZC1JaGRPBttdzmB9XXAh9fmbDJL87EXuxPUxVpAt5XdvvdFdryxPfkTwByCno2bcBD3UEZKSQxog6nNBfMn"
+        ],
+        {
+          "searchTransactionHistory": true
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "context": {
+          "apiVersion": "2.3.6",
+          "slot": 389214617
+        },
+        "value": [
+          {
+            "confirmationStatus": "finalized",
+            "confirmations": null,
+            "err": null,
+            "slot": 389211457,
+            "status": {
+              "Ok": null
+            }
+          },
+          {
+            "confirmationStatus": "confirmed",
+            "confirmations": 12,
+            "err": {
+              "InstructionError": [
+                3,
+                {
+                  "Custom": 6001
+                }
+              ]
+            },
+            "slot": 389214605,
+            "status": {
+              "Err": {
+                "InstructionError": [
+                  3,
+                  {
+                    "Custom": 6001
+                  }
+                ]
+              }
+            }
+          },
+          null
+        ]
+      }
+    }
+  }
+}

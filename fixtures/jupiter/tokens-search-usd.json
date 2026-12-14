@@ -1,0 +1,76 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Jupiter's Tokens v2 MintInformation (developers.jup.ag) until real Captures replace it (ticket #14). Trimmed to the fields Routescope reads plus a few it ignores. The lookalike and the broken entry use made-up mints.",
+  "request": {
+    "url": "https://api.jup.ag/tokens/v2/search?query=usd"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-ratelimit-remaining": "41",
+      "x-ratelimit-reset": "1797246010"
+    },
+    "body": [
+      {
+        "id": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "name": "USD Coin",
+        "symbol": "USDC",
+        "icon": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/logo.png",
+        "decimals": 6,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "holderCount": 4211093,
+        "organicScore": 98.4,
+        "organicScoreLabel": "high",
+        "isVerified": true,
+        "tags": ["verified", "strict", "community"],
+        "usdPrice": 0.99984,
+        "liquidity": 512304881.2,
+        "updatedAt": "2026-12-14T11:58:02.114Z"
+      },
+      {
+        "id": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+        "name": "PayPal USD",
+        "symbol": "PYUSD",
+        "icon": "https://static.datapi.jup.ag/tokens/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo.png",
+        "decimals": 6,
+        "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        "holderCount": 61022,
+        "organicScore": 81.2,
+        "organicScoreLabel": "high",
+        "isVerified": true,
+        "tags": ["verified", "community"],
+        "usdPrice": 0.99991,
+        "liquidity": 38811020.5,
+        "updatedAt": "2026-12-14T11:58:02.114Z"
+      },
+      {
+        "id": "6eDtDghBiAUrtjt4Ct1nr391vSnqRwxv1qKiSySLfHVS",
+        "name": "USD Coin",
+        "symbol": "USDC",
+        "icon": null,
+        "decimals": 6,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "holderCount": 212,
+        "organicScore": 0.4,
+        "organicScoreLabel": "low",
+        "isVerified": null,
+        "tags": null,
+        "audit": { "isSus": true, "mintAuthorityDisabled": false },
+        "usdPrice": 0.0000312,
+        "liquidity": 811.4,
+        "updatedAt": "2026-12-14T11:58:02.114Z"
+      },
+      {
+        "id": "AoZScG7YwHKUE9jhK2693AcMkjt9AEvhW1y3pRX6XQCx",
+        "name": "Broken entry",
+        "symbol": "USDX",
+        "icon": "javascript:alert(1)",
+        "decimals": "six",
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "isVerified": false,
+        "updatedAt": "2026-12-14T11:58:02.114Z"
+      }
+    ]
+  }
+}

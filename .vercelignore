@@ -1,0 +1,2 @@
+# Every file in api/ becomes a Vercel Function; its Vitest files must not.
+api/**/*.test.ts

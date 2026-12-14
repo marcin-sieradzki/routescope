@@ -1,0 +1,3 @@
+# Quotes need no Solana library; web3.js and ethers load on demand
+
+Quotes, Routes and prices are plain `fetch` calls, so the first load carries neither `@solana/web3.js` 1.x nor ethers. web3.js (with its `buffer` polyfill) loads when a wallet connects, the demo starts or a Review opens; ethers v6 loads with the Base panel. The first load has a 150 KB gzipped target, as in the live market view, and the lazy chunks are reported separately by `npm run budget`; going over warns, it does not fail. web3.js 1.x is used rather than `@solana/kit` because the role's stack names it and wallets still hand back its types.

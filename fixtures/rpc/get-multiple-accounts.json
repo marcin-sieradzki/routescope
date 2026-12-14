@@ -1,0 +1,61 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Solana's JSON-RPC docs until real Captures replace it (ticket #14). Before-state of a Review: the wallet, its USDC account, and a JUP account it does not have yet (null).",
+  "request": {
+    "url": "https://routescope.marcinsieradzki.com/api/rpc",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "getMultipleAccounts",
+      "params": [
+        [
+          "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+          "Borqy3dEjw9az7Uj9nW69A9ZDansFGHWEggUx7tkv44f",
+          "B1rADWGjAKbZYVHMYhS5ZKyMbqFB65vmNNxUXdgFBoh3"
+        ],
+        {
+          "encoding": "base64",
+          "commitment": "confirmed"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "context": {
+          "apiVersion": "2.3.6",
+          "slot": 389214577
+        },
+        "value": [
+          {
+            "data": ["", "base64"],
+            "executable": false,
+            "lamports": 6218403112,
+            "owner": "11111111111111111111111111111111",
+            "rentEpoch": 18446744073709551615,
+            "space": 0
+          },
+          {
+            "data": [
+              "xvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWFS8iZlpgwS0okYXZUO6IE2CRZvaxE9F41sD9OQH/I5ocR/lBgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 2039280,
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "rentEpoch": 18446744073709551615,
+            "space": 165
+          },
+          null
+        ]
+      }
+    }
+  }
+}

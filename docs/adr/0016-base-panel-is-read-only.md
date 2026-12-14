@@ -1,0 +1,3 @@
+# The Base panel is read-only and Phantom-only
+
+Phantom is multichain, so when the connected Wallet is Phantom (or the Demo wallet) a Base panel shows the same person's ETH and USDC on Base. Phantom's EVM provider is found through EIP-6963 (rdns `app.phantom`), falling back to `window.phantom.ethereum`; the address comes from `eth_accounts` if already allowed, otherwise from a "Show Base balances" button that asks. Balances are read with ethers v6 from Base's public RPC through a `JsonRpcProvider` with a static network, so no extra `eth_chainId` calls. Nothing is signed or sent on Base, and no other EVM chain or token is shown: the panel exists to show a multichain wallet, not to be a second app.

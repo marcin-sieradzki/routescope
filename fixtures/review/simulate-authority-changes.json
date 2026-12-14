@@ -1,0 +1,81 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made until real Captures replace it (ticket #14). Before and after states of a 0.1 SOL to PYUSD transaction that also approves another wallet as delegate of the wallet's whole USDC account (SPL Token) and makes it close authority of the new PYUSD account (Token-2022, with the ImmutableOwner extension). The wallet pays Rent for the PYUSD account.",
+  "wallet": "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+  "addresses": [
+    "6anbDQNCcVh2f6okexjaX1VGj6tEnizJ1kV5UTBS8Zhi",
+    "2uBgn6bmw95ThCVGVbnXhaxDMWoR1VxeC5QSjQFXyEGx",
+    "BxHvtkxUPBJywTQx69sqAEZhxJZQ3Z57thLzbU7DDF7N"
+  ],
+  "before": {
+    "context": {
+      "apiVersion": "2.3.6",
+      "slot": 389214577
+    },
+    "value": [
+      {
+        "data": ["", "base64"],
+        "executable": false,
+        "lamports": 6218403112,
+        "owner": "11111111111111111111111111111111",
+        "rentEpoch": 18446744073709552000,
+        "space": 0
+      },
+      {
+        "data": [
+          "xvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWFS8iZlpgwS0okYXZUO6IE2CRZvaxE9F41sD9OQH/I5ocR/lBgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 2039280,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "rentEpoch": 18446744073709552000,
+        "space": 165
+      },
+      null
+    ]
+  },
+  "after": {
+    "context": {
+      "apiVersion": "2.3.6",
+      "slot": 389214579
+    },
+    "value": {
+      "accounts": [
+        {
+          "data": ["", "base64"],
+          "executable": false,
+          "lamports": 6115710464,
+          "owner": "11111111111111111111111111111111",
+          "rentEpoch": 18446744073709552000,
+          "space": 0
+        },
+        {
+          "data": [
+            "xvp6877brTo9ZfNqq8l0MbG75MLS9uDkfKYCA0UvXWFS8iZlpgwS0okYXZUO6IE2CRZvaxE9F41sD9OQH/I5ocR/lBgAAAAAAQAAAL7/B/vRs00jkvy5liI7oq/YECSTZRk2tDV3nsxMjzKUAQAAAAAAAAAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "base64"
+          ],
+          "executable": false,
+          "lamports": 2039280,
+          "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "rentEpoch": 18446744073709552000,
+          "space": 165
+        },
+        {
+          "data": [
+            "F5JIO2yKKoe3Rx2BT5WR+TlchAqc49n01bp9OkuKdJ5S8iZlpgwS0okYXZUO6IE2CRZvaxE9F41sD9OQH/I5oVCGWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAL7/B/vRs00jkvy5liI7oq/YECSTZRk2tDV3nsxMjzKUAgcAAAA=",
+            "base64"
+          ],
+          "executable": false,
+          "lamports": 2074080,
+          "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+          "rentEpoch": 18446744073709552000,
+          "space": 170
+        }
+      ],
+      "err": null,
+      "logs": [],
+      "unitsConsumed": 151022
+    }
+  }
+}
