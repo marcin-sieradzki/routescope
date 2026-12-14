@@ -1,0 +1,16 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of docs/jupiter-api.md until real Captures replace it (ticket #14).",
+  "request": {
+    "url": "https://api.jup.ag/swap/v2/build?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&taker=2UviS61zvbaMAAGRbU23HrDiGwS64Hj59D95KaPn7GR1&slippageBps=50"
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "text/plain",
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": "1797246010"
+    },
+    "body": "Too Many Requests"
+  }
+}

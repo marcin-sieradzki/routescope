@@ -1,0 +1,178 @@
+@layer ui-sdk;
+
+@import 'tailwindcss';
+@import '@ui-sdk/core/web.css' layer(components);
+
+/* The crypto look's tokens (ADR 0013), switched by `data-theme` on <html>. Tailwind, ui-sdk and
+   scripts/contrast.mjs all read these. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #06070b;
+  --glow-a: rgba(56, 225, 255, 0.17);
+  --glow-b: rgba(79, 125, 255, 0.18);
+  --glow-c: rgba(56, 225, 255, 0.07);
+  --head-bg: rgba(6, 7, 11, 0.55);
+  --solid: #141824;
+  --solid-2: #0c0f17;
+  --well: rgba(0, 0, 0, 0.34);
+  --chip: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.18);
+  --text: #f3f6fc;
+  --text-2: #d5dbe8;
+  --muted: #9ca7bb;
+  --accent: #45e6ff;
+  --accent-text: #7debff;
+  --accent-ink: #03131c;
+  --accent-1: #5cf2ee;
+  --accent-2: #41b4ff;
+  --accent-3: #5b7cff;
+  --pos: #3ee6a0;
+  --warn: #ffc861;
+  --neg: #ff8a7a;
+  --track: rgba(255, 255, 255, 0.09);
+  --hero-edge: linear-gradient(
+    155deg,
+    rgba(92, 242, 238, 0.75),
+    rgba(255, 255, 255, 0.09) 34%,
+    rgba(255, 255, 255, 0.07) 64%,
+    rgba(91, 124, 255, 0.6)
+  );
+  --hero-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 70px rgba(56, 200, 255, 0.1);
+  --mark-glow: 0 4px 16px rgba(65, 180, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --disc-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.2),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  --tok-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --tok-bg: rgba(255, 255, 255, 0.09);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #edf0f7;
+  --glow-a: rgba(10, 150, 235, 0.22);
+  --glow-b: rgba(80, 90, 235, 0.17);
+  --glow-c: rgba(10, 180, 220, 0.1);
+  --head-bg: rgba(255, 255, 255, 0.55);
+  --solid: #ffffff;
+  --solid-2: #fbfcfe;
+  --well: #f1f4f9;
+  --chip: #e9edf5;
+  --line: #dce1ec;
+  --line-2: #c3cbdb;
+  --text: #0b1220;
+  --text-2: #2b3447;
+  --muted: #4f5a70;
+  /* Its own darker cyans: the dark theme's fail AA as text on white (ADR 0013). */
+  --accent: #0a6bd6;
+  --accent-text: #0a56b4;
+  --accent-ink: #ffffff;
+  --accent-1: #0a72d2;
+  --accent-2: #2760dc;
+  --accent-3: #3d4fe0;
+  --pos: #08774a;
+  --warn: #8a5200;
+  --neg: #be2d2d;
+  --track: #e3e7f0;
+  --hero-edge: linear-gradient(
+    155deg,
+    rgba(10, 114, 210, 0.7),
+    rgba(10, 114, 210, 0.12) 34%,
+    rgba(61, 79, 224, 0.12) 64%,
+    rgba(61, 79, 224, 0.6)
+  );
+  --hero-shadow: 0 30px 70px rgba(30, 60, 140, 0.16), 0 2px 6px rgba(30, 60, 140, 0.06);
+  --mark-glow: 0 4px 14px rgba(30, 90, 220, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  --disc-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(28, 44, 90, 0.22);
+  --tok-shadow: 0 2px 8px rgba(28, 44, 90, 0.1);
+  --tok-bg: #ffffff;
+}
+
+:root {
+  --accent-grad: linear-gradient(
+    135deg,
+    var(--accent-1) 0%,
+    var(--accent-2) 55%,
+    var(--accent-3) 100%
+  );
+  --hero:
+    linear-gradient(180deg, var(--solid), var(--solid-2)) padding-box, var(--hero-edge) border-box;
+  --type-text: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --type-figure: 'Familjen Grotesk', 'Schibsted Grotesk', ui-sans-serif, sans-serif;
+  --type-number: 'JetBrains Mono', ui-monospace, monospace;
+
+  --ui-background: var(--solid);
+  --ui-foreground: var(--text);
+  --ui-muted: var(--chip);
+  --ui-muted-foreground: var(--muted);
+  --ui-border: var(--line);
+  --ui-input: var(--line-2);
+  --ui-primary: var(--accent);
+  --ui-primary-foreground: var(--accent-ink);
+  --ui-destructive: var(--neg);
+  --ui-ring: var(--accent);
+  --ui-ring-border: var(--accent);
+  --ui-overlay: rgb(3 4 8 / 0.72);
+  --ui-shadow: none;
+  --ui-radius: 14px;
+  --ui-font-sans: var(--type-text);
+  --ui-font-mono: var(--type-number);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-solid: var(--solid);
+  --color-well: var(--well);
+  --color-chip: var(--chip);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-ink: var(--accent-ink);
+  --color-pos: var(--pos);
+  --color-warn: var(--warn);
+  --color-neg: var(--neg);
+  --color-head: var(--head-bg);
+  --color-tok: var(--tok-bg);
+  --font-text: var(--type-text);
+  --font-figure: var(--type-figure);
+  --font-number: var(--type-number);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(380px 380px at 50% 300px, var(--glow-a), transparent 72%),
+    radial-gradient(360px 280px at 100% -4%, var(--glow-b), transparent 70%), var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--type-text);
+  font-size: 14px;
+}
+
+@media (min-width: 900px) {
+  body {
+    background:
+      radial-gradient(540px 440px at 230px 340px, var(--glow-a), transparent 72%),
+      radial-gradient(820px 520px at 100% -6%, var(--glow-b), transparent 70%),
+      radial-gradient(700px 360px at 62% 108%, var(--glow-c), transparent 70%), var(--bg);
+    background-attachment: fixed;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
