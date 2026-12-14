@@ -62,7 +62,7 @@ export function rate(
 
 const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111'
 /** Solana's base fee for the one signature a Swap carries. */
-const NETWORK_FEE = 5000n
+export const NETWORK_FEE = 5000n
 
 function littleEndian(bytes: Uint8Array): bigint {
   let n = 0n

@@ -3,11 +3,14 @@ import { Input } from '@ui-sdk/react/input'
 import { lazy, Suspense, useState } from 'react'
 import { canReview, type QuoteState, type Token } from '../flow/quote-loop.ts'
 import { summarize, type ImpactTag, type SwapSummary } from '../flow/swap-summary.ts'
+import type { WalletState } from '../flow/wallet.ts'
+import { paySizing, type PaySizing } from '../flow/wallet-summary.ts'
 import { cn } from './cn.ts'
 import { QuoteCountdown, RetryCountdown } from './Countdown.tsx'
 import { formatPercent, formatRate, formatSol, formatUnits, formatUsd } from './format.ts'
 import { TokenMark } from './TokenMark.tsx'
 import { TokenPicker, type TokenChoice } from './TokenPicker.tsx'
+import { useUi } from './ui-store.ts'
 
 const SwapSettings = lazy(() => import('./SwapSettings.tsx'))
 
@@ -173,12 +176,98 @@ function SettingsButton({ state }: { state: QuoteState }) {
   )
 }
 
-/** The swap card, drawn from the Quote loop's state; with `choice`, its token chips open the token picker. */
-export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenChoice }) {
+const sizeButton =
+  'min-h-8 rounded-full border border-line-2 bg-chip px-[11px] text-xs font-semibold text-accent-text'
+
+function PayBalance({
+  sizing,
+  token,
+  setPayAmount,
+}: {
+  sizing: PaySizing
+  token: Token
+  setPayAmount(amount: bigint): void
+}) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span>
+        Balance{' '}
+        <span className="font-number text-text">
+          {formatUnits(sizing.payBalance, token.decimals)}
+        </span>
+      </span>
+      <Button
+        aria-label={`Pay half your ${token.symbol}`}
+        disabled={sizing.half === 0n}
+        onClick={() => setPayAmount(sizing.half)}
+        className={sizeButton}
+      >
+        Half
+      </Button>
+      <Button
+        aria-label={`Pay the most ${token.symbol} you can, leaving SOL for fees`}
+        disabled={sizing.max === 0n}
+        onClick={() => setPayAmount(sizing.max)}
+        className={sizeButton}
+      >
+        Max
+      </Button>
+    </span>
+  )
+}
+
+function PrimaryButton({
+  state,
+  connected,
+  sizing,
+}: {
+  state: QuoteState
+  connected: boolean
+  sizing: PaySizing | null
+}) {
+  const setConnectOpen = useUi((s) => s.setConnectOpen)
+  const off = 'h-14 rounded-[18px] border-0 bg-chip text-[17px] font-semibold text-muted'
+  if (!connected)
+    return (
+      <Button
+        onClick={() => setConnectOpen(true)}
+        className="h-14 rounded-[18px] border-0 text-[17px] font-semibold text-accent-ink shadow-(--mark-glow) [background:var(--accent-grad)]"
+      >
+        Connect wallet to swap
+      </Button>
+    )
+  const label = sizing?.over
+    ? `Not enough ${state.pay.symbol}`
+    : canReview(state)
+      ? 'Review swap'
+      : idleText(state.status)
+  return (
+    <Button disabled className={off}>
+      {label}
+    </Button>
+  )
+}
+
+/**
+ * The swap card, drawn from the Quote loop's state; with `choice`, its token chips open the token
+ * picker; with a connected `wallet`, it shows balances, Half and Max.
+ */
+export function SwapCard({
+  state,
+  choice,
+  wallet,
+  setPayAmount,
+}: {
+  state: QuoteState
+  choice?: TokenChoice
+  wallet?: WalletState
+  setPayAmount?: (amount: bigint) => void
+}) {
   const { pay, receive, payText, status } = state
   const summary = summarize(state)
   const stale = summary !== null && status !== 'live'
-  const reviewable = canReview(state)
+  const connected = Boolean(wallet?.account)
+  const sizing = wallet ? paySizing(wallet, state) : null
   return (
     <section
       aria-labelledby="swap-title"
@@ -194,8 +283,11 @@ export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenC
         </span>
       </div>
       <div className="rounded-[20px] border border-line bg-well px-3.5 pt-3 pb-3.5">
-        <div className="flex min-h-8 items-center text-xs font-medium text-muted">
+        <div className="flex min-h-8 items-center justify-between gap-2 text-xs font-medium text-muted">
           <label htmlFor="pay-amount">You pay</label>
+          {sizing && setPayAmount && (
+            <PayBalance sizing={sizing} token={pay} setPayAmount={setPayAmount} />
+          )}
         </div>
         <div className="mt-1.5 flex items-center gap-2.5">
           <Input
@@ -213,8 +305,11 @@ export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenC
             <TokenChip token={pay} />
           )}
         </div>
-        <div className="mt-1.5 min-h-4 font-number text-xs text-muted">
-          {summary?.usd.pay != null && formatUsd(summary.usd.pay)}
+        <div className="mt-1.5 flex min-h-4 justify-between gap-2 text-xs">
+          <span className="font-number text-muted">
+            {summary?.usd.pay != null && formatUsd(summary.usd.pay)}
+          </span>
+          {sizing?.over && <span className="font-semibold text-neg">More than your balance</span>}
         </div>
       </div>
       <div className="relative z-[1] -my-[17px] flex justify-center">
@@ -237,7 +332,17 @@ export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenC
         </Button>
       </div>
       <div className="rounded-[20px] border border-line bg-well px-3.5 pt-3 pb-3.5">
-        <div className="flex min-h-8 items-center text-xs font-medium text-muted">You receive</div>
+        <div className="flex min-h-8 items-center justify-between gap-2 text-xs font-medium text-muted">
+          <span>You receive</span>
+          {sizing && (
+            <span>
+              Balance{' '}
+              <span className="font-number text-text">
+                {formatUnits(sizing.receiveBalance, receive.decimals)}
+              </span>
+            </span>
+          )}
+        </div>
         <div className="mt-1.5 flex items-center gap-2.5">
           <output
             htmlFor="pay-amount"
@@ -260,15 +365,12 @@ export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenC
       </div>
       {summary && <Rate state={state} summary={summary} />}
       {summary && <Details state={state} summary={summary} stale={stale} />}
-      <Button
-        disabled
-        className="h-14 rounded-[18px] border-0 bg-chip text-[17px] font-semibold text-muted"
-      >
-        {reviewable ? 'Connect wallet to swap' : idleText(status)}
-      </Button>
-      <p className="mx-1.5 mt-1.5 mb-0 text-center text-xs leading-normal text-muted">
-        Quotes and routes work without a wallet. Connect to see your balances, simulate and swap.
-      </p>
+      <PrimaryButton state={state} connected={connected} sizing={sizing} />
+      {!connected && (
+        <p className="mx-1.5 mt-1.5 mb-0 text-center text-xs leading-normal text-muted">
+          Quotes and routes work without a wallet. Connect to see your balances, simulate and swap.
+        </p>
+      )}
     </section>
   )
 }

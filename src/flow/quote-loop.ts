@@ -77,6 +77,11 @@ export interface QuoteLoop {
   /** The Quote taker: the connected wallet, or the placeholder. */
   setTaker(address: string): void
   /**
+   * Mints to price besides the pair's, such as the connected wallet's held tokens. A mint not
+   * priced yet is asked at once; the rest ride the 60 s refresh, at the prices priority.
+   */
+  watchPrices(mints: string[]): void
+  /**
    * The token picker's seam: puts `token` on `side` (picking the other side's token swaps them),
    * keeps the Pay amount as typed, and re-quotes at once.
    */
@@ -123,6 +128,7 @@ export function createQuoteLoop({
   /** The input the alternatives on screen were asked for, and when. */
   let altKey: string | null = null
   let altAt = -Infinity
+  let watched: string[] = []
   const cache = new Map<string, { quote: Quote; at: number }>()
 
   const active = () => running && visible && online
@@ -308,13 +314,16 @@ export function createQuoteLoop({
     if (!active()) return
     haltPrices()
     const { pay, receive } = store.getState()
-    if (!needsPrices(pay, receive)) return
+    const mints = [
+      ...new Set([...(needsPrices(pay, receive) ? [pay.mint, receive.mint] : []), ...watched]),
+    ]
+    if (mints.length === 0) return
     const controller = new AbortController()
     pricesInFlight = controller
     pricedAt = clock.now()
     let answer: PriceAnswer
     try {
-      answer = await source.prices([pay.mint, receive.mint], {
+      answer = await source.prices(mints, {
         priority: Priority.prices,
         signal: controller.signal,
       })
@@ -443,6 +452,13 @@ export function createQuoteLoop({
       if (address === taker) return
       taker = address
       inputChanged({ debounce: false })
+    },
+    watchPrices(mints) {
+      watched = mints
+      const { prices } = store.getState()
+      if (pricesInFlight || mints.every((mint) => mint in prices)) return
+      haltPrices()
+      void askPrices()
     },
     chooseToken(side, token) {
       const state = store.getState()

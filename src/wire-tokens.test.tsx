@@ -5,6 +5,7 @@ import usd from '../fixtures/jupiter/tokens-search-usd.json'
 import { replay } from './adapters/jupiter/replay.ts'
 import { fakeClock } from './test-clock.ts'
 import { SwapCard } from './view/SwapCard.tsx'
+import { noWallet } from './test-wiring.ts'
 import { wire } from './wire.ts'
 
 function wired() {
@@ -14,7 +15,7 @@ function wired() {
     calls.push({ url, at: clock.now() })
     return replay(url.includes('/tokens/v2/') ? usd : oneSol)
   }) as typeof globalThis.fetch
-  return { ...wire({ fetch, clock }), calls, clock }
+  return { ...wire({ fetch, clock, ...noWallet() }), calls, clock }
 }
 
 describe('the token picker, wired to Jupiter', () => {

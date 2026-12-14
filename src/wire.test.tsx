@@ -11,6 +11,7 @@ import { fakeClock } from './test-clock.ts'
 import { RoutePanel } from './view/RoutePanel.tsx'
 import { RouteStory } from './view/RouteStory.tsx'
 import { SwapCard } from './view/SwapCard.tsx'
+import { noWallet } from './test-wiring.ts'
 import { wire } from './wire.ts'
 
 /** What a screen reader reads of some markup: aria-hidden parts dropped, tags to spaces. */
@@ -28,7 +29,7 @@ describe('the walking skeleton, from a saved /build answer to the swap card', ()
       urls.push(url)
       return replay(oneSol)
     }) as typeof globalThis.fetch
-    const { quotes } = wire({ fetch, clock })
+    const { quotes } = wire({ fetch, clock, ...noWallet() })
     quotes.start()
     await clock.advance(0)
     quotes.stop()
@@ -61,7 +62,7 @@ describe('Try a size, from a preset to the Route', () => {
     }
     const fetch = (async (url: string) =>
       replay(byAmount[new URL(url).searchParams.get('amount')!]!)) as typeof globalThis.fetch
-    const { quotes } = wire({ fetch, clock })
+    const { quotes } = wire({ fetch, clock, ...noWallet() })
     quotes.start()
     await clock.advance(0)
     expect(routeOf(quotes.store.getState())?.steps).toHaveLength(1)
@@ -93,7 +94,7 @@ describe('Try a size, from a preset to the Route', () => {
   it('draws the designed one-pool state for 1 SOL', async () => {
     const clock = fakeClock()
     const fetch = (async () => replay(oneSol)) as typeof globalThis.fetch
-    const { quotes } = wire({ fetch, clock })
+    const { quotes } = wire({ fetch, clock, ...noWallet() })
     quotes.start()
     await clock.advance(0)
     quotes.stop()
@@ -114,7 +115,7 @@ describe('Why this route, from saved /build answers to the Savings story', () =>
       const dex = new URL(url).searchParams.get('dexes')
       return replay(dex ? byDex[dex]! : fiveThousandSol)
     }) as typeof globalThis.fetch
-    const { quotes } = wire({ fetch, clock })
+    const { quotes } = wire({ fetch, clock, ...noWallet() })
     quotes.setPayAmount(5_000_000_000_000n)
     quotes.start()
     // The budget spaces calls 2.2 s apart: the best Quote, then each alternative.
@@ -143,7 +144,7 @@ describe('Why this route, from saved /build answers to the Savings story', () =>
   it('tells the one-pool story for 1 SOL, with no Savings', async () => {
     const clock = fakeClock()
     const fetch = (async () => replay(oneSol)) as typeof globalThis.fetch
-    const { quotes } = wire({ fetch, clock })
+    const { quotes } = wire({ fetch, clock, ...noWallet() })
     quotes.start()
     await clock.advance(0)
     quotes.stop()

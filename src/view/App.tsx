@@ -1,13 +1,33 @@
+import { lazy, Suspense } from 'react'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { QuoteState } from '../flow/quote-loop.ts'
+import type { WalletState } from '../flow/wallet.ts'
 import { RoutePanel } from './RoutePanel.tsx'
 import { RouteStory } from './RouteStory.tsx'
 import { SwapCard } from './SwapCard.tsx'
 import type { TokenChoice } from './TokenPicker.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
+import { useUi } from './ui-store.ts'
+import { WalletButton } from './WalletButton.tsx'
+import { WalletPanel } from './WalletPanel.tsx'
 
-function Header() {
+const ConnectDialog = lazy(() => import('./ConnectDialog.tsx'))
+
+/** Mounted from the first open on, so the dialog can animate out and its chunk loads on demand. */
+function Connect({ wallet }: { wallet: StoreApi<WalletState> }) {
+  const open = useUi((s) => s.connectOpen)
+  const setOpen = useUi((s) => s.setConnectOpen)
+  const used = useUi((s) => s.connectUsed)
+  if (!used) return null
+  return (
+    <Suspense fallback={null}>
+      <ConnectDialog wallet={wallet} open={open} onClose={() => setOpen(false)} />
+    </Suspense>
+  )
+}
+
+function Header({ wallet }: { wallet: StoreApi<WalletState> }) {
   return (
     <header className="sticky top-0 z-[1] flex items-center gap-2.5 border-b border-line bg-head px-3 py-2.5 backdrop-blur-md md:px-6 md:py-3">
       <span
@@ -28,6 +48,7 @@ function Header() {
       </span>
       <span className="font-figure text-xl font-semibold tracking-[-.01em]">Routescope</span>
       <span className="flex-1" />
+      <WalletButton wallet={wallet} />
       <ThemeToggle />
     </header>
   )
@@ -35,20 +56,30 @@ function Header() {
 
 export function App({
   quotes,
+  wallet,
   choice,
   setPayAmount,
 }: {
   quotes: StoreApi<QuoteState>
+  wallet: StoreApi<WalletState>
   choice: TokenChoice
   setPayAmount: (amount: bigint) => void
 }) {
   const state = useStore(quotes)
+  const walletState = useStore(wallet)
   return (
     <>
-      <Header />
+      <Header wallet={wallet} />
+      <Connect wallet={wallet} />
       <main className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-3.5 px-3 pt-3 pb-5 lg:flex-row lg:gap-[18px] lg:px-6 lg:pt-5 lg:pb-6">
         <div className="flex w-full min-w-0 flex-col gap-3.5 lg:w-[420px] lg:flex-none">
-          <SwapCard state={state} choice={choice} />
+          <SwapCard
+            state={state}
+            choice={choice}
+            wallet={walletState}
+            setPayAmount={setPayAmount}
+          />
+          <WalletPanel wallet={walletState} quotes={state} />
         </div>
         <div className="flex w-full min-w-0 flex-1 flex-col gap-3.5">
           <RouteStory state={state} setPayAmount={setPayAmount} />
