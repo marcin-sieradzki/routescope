@@ -12,5 +12,6 @@ Tests cut in at these seams only. Each is fed from Captures in `fixtures/` or fr
 8. **Demo chain**: a Quote, the Demo wallet's balances and a Demo outcome in; the Simulation, Balance changes and Confirmation out (ADR 0009).
 9. **Wallet port**: a fake Wallet Standard wallet in (registers, connects, changes account, rejects); the port's wallets, account and results out (ADR 0008).
 10. **Base reader**: a fake EIP-1193 provider and a fake Base RPC in; the address and ETH and USDC balances out (ADR 0016).
+11. **Capture page** (`capture/`): a fake Jupiter and a fake proxy answering from `fixtures/`, and a fake clock, in; the Captures the page would save out. Catches asking each Capture exactly as its fixture was asked, the budget's pacing, unexpected answers held back, and `/capture/save` refusing the Helius key.
 
 React components and the SVG drawing are checked by Playwright journeys on Marcin's computer, with Jupiter and the proxy answered from Captures, not by unit tests.

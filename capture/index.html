@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Routescope Captures</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      body {
+        max-width: 52rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      label {
+        display: block;
+        margin-top: 1rem;
+        font-weight: 600;
+      }
+      input,
+      textarea {
+        width: 100%;
+        font:
+          0.9rem ui-monospace,
+          monospace;
+        padding: 0.4rem;
+        box-sizing: border-box;
+      }
+      button {
+        font: inherit;
+        padding: 0.4rem 0.9rem;
+        margin: 1rem 0.5rem 0 0;
+      }
+      .hint {
+        font-weight: 400;
+        font-size: 0.9rem;
+        opacity: 0.8;
+      }
+      ol {
+        padding-left: 1.2rem;
+      }
+      li {
+        margin: 0.75rem 0;
+      }
+      code {
+        font-size: 0.85rem;
+      }
+      .ok {
+        color: light-dark(#0a6b2b, #5fd88a);
+      }
+      .bad {
+        color: light-dark(#a8071a, #ff8a8a);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Routescope Captures</h1>
+    <p>
+      Records the fixtures in <code>fixtures/</code> from real answers: Jupiter keyless from this
+      browser, paced through the app's budget, and Solana through the RPC proxy running in this dev
+      server with <code>HELIUS_API_KEY</code> from <code>.env.local</code>. Each Capture is written
+      over the hand-made fixture of the same name, formatted, after checking it holds no key.
+      Nothing is signed or sent.
+    </p>
+
+    <label for="wallet">
+      Wallet address for the Simulations
+      <span class="hint"
+        >Any wallet holding a little over 1 SOL works: Simulations skip signature checks. This
+        address, its balances and its token accounts end up in the public repo, so prefer a
+        throwaway wallet. Leave it empty to skip the wallet steps.</span
+      >
+    </label>
+    <input id="wallet" autocomplete="off" spellcheck="false" placeholder="base58 address" />
+
+    <label for="signatures">
+      Signatures for <code>getSignatureStatuses</code>
+      <span class="hint"
+        >Optional, one per line, at most 10: ideally a finalized swap, one that failed on-chain and
+        one that never landed. They end up in the public repo too.</span
+      >
+    </label>
+    <textarea id="signatures" rows="3" spellcheck="false"></textarea>
+
+    <div>
+      <button id="record" type="button">Record the Captures</button>
+      <button id="limit" type="button">Record a 429 (run it last)</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <ol id="steps"></ol>
+
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>
