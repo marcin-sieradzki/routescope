@@ -3,13 +3,20 @@ import { lazy, Suspense } from 'react'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { WalletState } from '../flow/wallet.ts'
+import type { DemoControl } from './demo.ts'
 import { useUi } from './ui-store.ts'
 import { shortAddress } from './WalletPanel.tsx'
 
 const AccountMenu = lazy(() => import('./AccountMenu.tsx'))
 
-/** The header's wallet control: "Connect wallet", or the connected account with Disconnect. */
-export function WalletButton({ wallet }: { wallet: StoreApi<WalletState> }) {
+/** The header's wallet control: "Connect wallet", or the connected account with Disconnect, or Leave demo. */
+export function WalletButton({
+  wallet,
+  demo,
+}: {
+  wallet: StoreApi<WalletState>
+  demo: DemoControl
+}) {
   const account = useStore(wallet, (s) => s.account)
   const setConnectOpen = useUi((s) => s.setConnectOpen)
   if (!account)
@@ -30,7 +37,7 @@ export function WalletButton({ wallet }: { wallet: StoreApi<WalletState> }) {
         </span>
       }
     >
-      <AccountMenu wallet={wallet} account={account} />
+      <AccountMenu wallet={wallet} account={account} demo={demo} />
     </Suspense>
   )
 }

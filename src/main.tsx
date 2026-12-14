@@ -9,6 +9,7 @@ import { getWallets } from '@wallet-standard/app'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { systemClock } from './clock.ts'
+import { bootMode, demoHref, leaveDemo } from './demo-url.ts'
 import { App } from './view/App.tsx'
 import { followSystemTheme } from './view/ui-store.ts'
 import { wire } from './wire.ts'
@@ -16,12 +17,15 @@ import { wire } from './wire.ts'
 // Jupiter is called straight from the browser, keyless (ADR 0007); `fetch` is bound so the
 // budget can call it detached from `window`.
 // The RPC proxy is always called at its absolute URL (ADR 0011).
+// `?demo` is read once here; entering or leaving demo reloads into the other mode (ADR 0009).
+const boot = bootMode(location.href, sessionStorage)
 const { quotes, tokens, wallet } = wire({
   fetch: window.fetch.bind(window),
   clock: systemClock,
   rpcUrl: new URL('/api/rpc', location.origin).href,
   wallets: getWallets(),
   storage: localStorage,
+  demo: boot.demo,
 })
 // The Quote loop pauses while the tab is hidden or the browser is offline (ADR 0007).
 quotes.setVisible(document.visibilityState === 'visible')
@@ -32,9 +36,14 @@ document.addEventListener('visibilitychange', () =>
 window.addEventListener('online', () => quotes.setOnline(true))
 window.addEventListener('offline', () => quotes.setOnline(false))
 quotes.start()
-wallet.start()
+wallet.start({ reconnect: boot.reconnect })
 followSystemTheme()
 const choice = { tokens, choose: quotes.chooseToken, wallet: wallet.store }
+const demo = {
+  active: boot.demo,
+  enter: () => location.assign(demoHref(location.href, true)),
+  leave: () => location.assign(leaveDemo(location.href, sessionStorage)),
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -43,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
       wallet={wallet.store}
       choice={choice}
       setPayAmount={quotes.setPayAmount}
+      demo={demo}
     />
   </StrictMode>,
 )

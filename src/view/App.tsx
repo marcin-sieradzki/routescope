@@ -3,6 +3,8 @@ import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { QuoteState } from '../flow/quote-loop.ts'
 import type { WalletState } from '../flow/wallet.ts'
+import type { DemoControl } from './demo.ts'
+import { DemoBanner } from './DemoBanner.tsx'
 import { RoutePanel } from './RoutePanel.tsx'
 import { RouteStory } from './RouteStory.tsx'
 import { SwapCard } from './SwapCard.tsx'
@@ -15,42 +17,45 @@ import { WalletPanel } from './WalletPanel.tsx'
 const ConnectDialog = lazy(() => import('./ConnectDialog.tsx'))
 
 /** Mounted from the first open on, so the dialog can animate out and its chunk loads on demand. */
-function Connect({ wallet }: { wallet: StoreApi<WalletState> }) {
+function Connect({ wallet, demo }: { wallet: StoreApi<WalletState>; demo: DemoControl }) {
   const open = useUi((s) => s.connectOpen)
   const setOpen = useUi((s) => s.setConnectOpen)
   const used = useUi((s) => s.connectUsed)
   if (!used) return null
   return (
     <Suspense fallback={null}>
-      <ConnectDialog wallet={wallet} open={open} onClose={() => setOpen(false)} />
+      <ConnectDialog wallet={wallet} demo={demo} open={open} onClose={() => setOpen(false)} />
     </Suspense>
   )
 }
 
-function Header({ wallet }: { wallet: StoreApi<WalletState> }) {
+function Header({ wallet, demo }: { wallet: StoreApi<WalletState>; demo: DemoControl }) {
   return (
-    <header className="sticky top-0 z-[1] flex items-center gap-2.5 border-b border-line bg-head px-3 py-2.5 backdrop-blur-md md:px-6 md:py-3">
-      <span
-        aria-hidden="true"
-        className="grid size-8 flex-none place-items-center rounded-[10px] text-accent-ink shadow-(--mark-glow) [background:var(--accent-grad)]"
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 28 28"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.6"
-          strokeLinecap="round"
+    <div className="sticky top-0 z-[1] bg-head backdrop-blur-md">
+      <header className="flex items-center gap-2.5 border-b border-line px-3 py-2.5 md:px-6 md:py-3">
+        <span
+          aria-hidden="true"
+          className="grid size-8 flex-none place-items-center rounded-[10px] text-accent-ink shadow-(--mark-glow) [background:var(--accent-grad)]"
         >
-          <path d="M5 14h4c3.4 0 3.4-6.5 7-6.5h7M9 14c3.4 0 3.4 6.5 7 6.5h7" />
-        </svg>
-      </span>
-      <span className="font-figure text-xl font-semibold tracking-[-.01em]">Routescope</span>
-      <span className="flex-1" />
-      <WalletButton wallet={wallet} />
-      <ThemeToggle />
-    </header>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 28 28"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          >
+            <path d="M5 14h4c3.4 0 3.4-6.5 7-6.5h7M9 14c3.4 0 3.4 6.5 7 6.5h7" />
+          </svg>
+        </span>
+        <span className="font-figure text-xl font-semibold tracking-[-.01em]">Routescope</span>
+        <span className="flex-1" />
+        <WalletButton wallet={wallet} demo={demo} />
+        <ThemeToggle />
+      </header>
+      <DemoBanner demo={demo} />
+    </div>
   )
 }
 
@@ -59,18 +64,20 @@ export function App({
   wallet,
   choice,
   setPayAmount,
+  demo,
 }: {
   quotes: StoreApi<QuoteState>
   wallet: StoreApi<WalletState>
   choice: TokenChoice
   setPayAmount: (amount: bigint) => void
+  demo: DemoControl
 }) {
   const state = useStore(quotes)
   const walletState = useStore(wallet)
   return (
     <>
-      <Header wallet={wallet} />
-      <Connect wallet={wallet} />
+      <Header wallet={wallet} demo={demo} />
+      <Connect wallet={wallet} demo={demo} />
       <main className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-3.5 px-3 pt-3 pb-5 lg:flex-row lg:gap-[18px] lg:px-6 lg:pt-5 lg:pb-6">
         <div className="flex w-full min-w-0 flex-col gap-3.5 lg:w-[420px] lg:flex-none">
           <SwapCard

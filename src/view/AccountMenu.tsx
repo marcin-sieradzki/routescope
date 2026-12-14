@@ -1,21 +1,25 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import type { StoreApi } from 'zustand'
 import type { ConnectedAccount, WalletState } from '../flow/wallet.ts'
+import type { DemoControl } from './demo.ts'
 import { shortAddress } from './WalletPanel.tsx'
 
 /** The connected account's menu, loaded once a wallet connects so Menu stays out of the first load. */
 export default function AccountMenu({
   wallet,
   account,
+  demo,
 }: {
   wallet: StoreApi<WalletState>
   account: ConnectedAccount
+  demo: DemoControl
 }) {
   return (
     <Menu
       onAction={(value) => {
         if (value === 'copy') void navigator.clipboard?.writeText(account.address)
         if (value === 'disconnect') void wallet.getState().disconnect()
+        if (value === 'leave-demo') demo.leave()
       }}
     >
       <MenuTrigger
@@ -41,10 +45,10 @@ export default function AccountMenu({
           Copy address
         </MenuItem>
         <MenuItem
-          value="disconnect"
+          value={demo.active ? 'leave-demo' : 'disconnect'}
           className="flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm text-neg data-highlighted:bg-chip"
         >
-          Disconnect
+          {demo.active ? 'Leave demo' : 'Disconnect'}
         </MenuItem>
       </MenuContent>
     </Menu>

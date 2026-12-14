@@ -7,7 +7,14 @@ import type { WalletState } from '../flow/wallet.ts'
 import { paySizing, type PaySizing } from '../flow/wallet-summary.ts'
 import { cn } from './cn.ts'
 import { QuoteCountdown, RetryCountdown } from './Countdown.tsx'
-import { formatPercent, formatRate, formatSol, formatUnits, formatUsd } from './format.ts'
+import {
+  formatPercent,
+  formatRate,
+  formatSol,
+  formatUnits,
+  formatUsd,
+  recordedLabel,
+} from './format.ts'
 import { TokenMark } from './TokenMark.tsx'
 import { TokenPicker, type TokenChoice } from './TokenPicker.tsx'
 import { useUi } from './ui-store.ts'
@@ -57,15 +64,17 @@ function StatusNote({ state }: { state: QuoteState }) {
       </p>
     )
   const note =
-    status === 'stale'
-      ? quote
-        ? 'Stale quote: the last refresh failed, retrying'
-        : 'Can’t reach Jupiter, retrying'
-      : status === 'offline'
-        ? 'You’re offline. Quotes resume when you’re back online'
-        : status === 'no-route'
-          ? 'No route for this pair or size. Try another amount or token'
-          : null
+    status === 'live' && quote?.recorded
+      ? `${recordedLabel(quote.recorded.capturedAt)}: Jupiter can’t answer right now`
+      : status === 'stale'
+        ? quote
+          ? 'Stale quote: the last refresh failed, retrying'
+          : 'Can’t reach Jupiter, retrying'
+        : status === 'offline'
+          ? 'You’re offline. Quotes resume when you’re back online'
+          : status === 'no-route'
+            ? 'No route for this pair or size. Try another amount or token'
+            : null
   return note ? (
     <p role="status" className="m-0 mt-1.5 text-xs text-muted">
       {note}

@@ -55,8 +55,11 @@ export interface WalletState {
 
 export interface WalletFlow {
   store: StoreApi<WalletState>
-  /** Follows the port and reconnects silently to the remembered wallet once it is found. */
-  start(): void
+  /**
+   * Follows the port and reconnects silently to the remembered wallet once it is found, unless
+   * `reconnect` is false (just after leaving demo).
+   */
+  start(options?: { reconnect?: boolean }): void
 }
 
 const KEY = 'routescope:wallet'
@@ -142,8 +145,8 @@ export function createWalletFlow({
 
   return {
     store,
-    start() {
-      reconnect = storage.getItem(KEY)
+    start({ reconnect: silently = true } = {}) {
+      reconnect = silently ? storage.getItem(KEY) : null
       port.subscribe(sync)
       sync()
     },

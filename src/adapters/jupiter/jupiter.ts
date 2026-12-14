@@ -59,6 +59,8 @@ export interface Quote {
   addressesByLookupTableAddress: Record<string, string[]>
   /** The blockhash as Jupiter sends it: its 32 bytes, or base58 text. */
   blockhash: { value: number[] | string; lastValidBlockHeight: number }
+  /** Set on a Recorded quote: replayed from a Capture in demo, with the Capture's date. */
+  recorded?: { capturedAt: string }
 }
 
 export type QuoteAnswer =

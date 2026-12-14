@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatPercent, formatRate, formatSol, formatUnits, formatUsd } from './format.ts'
+import {
+  formatPercent,
+  formatRate,
+  formatSol,
+  formatUnits,
+  formatUsd,
+  recordedLabel,
+} from './format.ts'
 
 describe('formatUnits: base units to text, only for display (ADR 0006)', () => {
   it('shows a USDC amount under 1,000 with four decimals, rounded', () => {
@@ -45,5 +52,15 @@ describe('display text for USD, rates, percentages and fees', () => {
   it('shows lamports as SOL with six decimals', () => {
     expect(formatSol(5000n)).toBe('0.000005 SOL')
     expect(formatSol(613_568n)).toBe('0.000614 SOL')
+  })
+})
+
+describe('recordedLabel: what a Recorded quote says about its Capture', () => {
+  it('names the date a Capture was recorded', () => {
+    expect(recordedLabel('2026-12-15T09:12:00.000Z')).toBe('Recorded quote from 15 Dec 2026')
+  })
+
+  it('says a hand-made sample is one, until real Captures replace it', () => {
+    expect(recordedLabel('hand-made')).toBe('Recorded quote, hand-made sample')
   })
 })

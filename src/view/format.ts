@@ -40,3 +40,18 @@ export function formatSol(lamports: bigint): string {
   const micro = (lamports + 999n) / 1000n
   return `${micro / 1_000_000n}.${(micro % 1_000_000n).toString().padStart(6, '0')} SOL`
 }
+
+const day = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** A Recorded quote's label: the date of its Capture, or "hand-made sample" before real ones. */
+export function recordedLabel(capturedAt: string): string {
+  const at = new Date(capturedAt)
+  return Number.isNaN(at.getTime())
+    ? 'Recorded quote, hand-made sample'
+    : `Recorded quote from ${day.format(at)}`
+}

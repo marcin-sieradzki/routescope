@@ -10,7 +10,7 @@ import {
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { ConnectProblem, WalletState } from '../flow/wallet.ts'
-import { cn } from './cn.ts'
+import type { DemoControl } from './demo.ts'
 import { isPhone, phantomBrowseLink } from './phantom.ts'
 
 const PHANTOM_DOWNLOAD = 'https://phantom.com/download'
@@ -73,10 +73,12 @@ function NoWallet() {
 /** The connect dialog, loaded on first open: every wallet that can sign and send, Phantom first. */
 export default function ConnectDialog({
   wallet,
+  demo,
   open,
   onClose,
 }: {
   wallet: StoreApi<WalletState>
+  demo: DemoControl
   open: boolean
   onClose(): void
 }) {
@@ -142,7 +144,7 @@ export default function ConnectDialog({
           </p>
         )}
         <div className="flex flex-col gap-1.5 border-t border-line pt-3.5">
-          <Button disabled className={cn(rowClass, 'cursor-not-allowed text-muted')}>
+          <Button onClick={demo.enter} className={rowClass}>
             <span
               aria-hidden="true"
               className="grid size-8 flex-none place-items-center rounded-[10px] border border-line-2 bg-chip"
@@ -154,7 +156,7 @@ export default function ConnectDialog({
             Try the demo wallet
           </Button>
           <p className="m-0 px-1 text-xs leading-normal text-muted">
-            Pretend balances, nothing sent. Coming soon.
+            Pretend balances, live Quotes, nothing sent. Never touches your wallet.
           </p>
         </div>
       </DialogContent>

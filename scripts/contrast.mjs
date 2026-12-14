@@ -90,6 +90,13 @@ const checks = [
     'accent-text on accent-soft (pressed size preset)',
     (t) => [t['accent-text'], over(t['accent-soft'], well(t))],
   ],
+  ['text', 'text on accent-soft (demo banner)', (t) => [t.text, over(t['accent-soft'], head(t))]],
+  ['text', 'muted on accent-soft (demo banner)', (t) => [t.muted, over(t['accent-soft'], head(t))]],
+  [
+    'text',
+    'accent-text on chip over accent-soft (Leave demo)',
+    (t) => [t['accent-text'], over(t.chip, over(t['accent-soft'], head(t)))],
+  ],
   ['graphic', 'focus ring (accent) on page', (t) => [t.accent, t.bg]],
   ['graphic', 'focus ring (accent) on swap card', (t) => [t.accent, t.solid]],
   ['graphic', 'focus ring (accent) on well', (t) => [t.accent, well(t)]],
