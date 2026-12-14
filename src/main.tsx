@@ -10,6 +10,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { systemClock } from './clock.ts'
 import { bootMode, demoHref, leaveDemo } from './demo-url.ts'
+import type { Eip1193Provider } from './adapters/base/base-reader.ts'
 import { App } from './view/App.tsx'
 import { followSystemTheme } from './view/ui-store.ts'
 import { wire } from './wire.ts'
@@ -19,13 +20,18 @@ import { wire } from './wire.ts'
 // The RPC proxy is always called at its absolute URL (ADR 0011).
 // `?demo` is read once here; entering or leaving demo reloads into the other mode (ADR 0009).
 const boot = bootMode(location.href, sessionStorage)
-const { quotes, tokens, wallet, priorityFee, review, openReview } = wire({
+const { quotes, tokens, wallet, priorityFee, review, base, openReview } = wire({
   fetch: window.fetch.bind(window),
   clock: systemClock,
   rpcUrl: new URL('/api/rpc', location.origin).href,
   wallets: getWallets(),
   storage: localStorage,
   demo: boot.demo,
+  // Phantom's EVM provider for the Base panel: EIP-6963 announcements, else the legacy injection.
+  ethereum: {
+    events: window,
+    phantom: () => (window as { phantom?: { ethereum?: Eip1193Provider } }).phantom?.ethereum,
+  },
 })
 // The Quote loop pauses while the tab is hidden or the browser is offline (ADR 0007).
 quotes.setVisible(document.visibilityState === 'visible')
@@ -60,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
       priorityFee={priorityFee.store}
       refreshPriorityFee={priorityFee.refresh}
       openReview={openReview}
+      base={base.store}
     />
   </StrictMode>,
 )

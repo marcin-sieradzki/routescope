@@ -1,0 +1,24 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Ethereum's JSON-RPC spec until real Captures replace it (ticket #14). A Phantom Base account holding 0.42 ETH.",
+  "request": {
+    "url": "https://mainnet.base.org",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "eth_getBalance",
+      "params": ["0x4a1c8f3e2b7d6a5c9e0f1b2a3c4d5e6f7a8b9e2f", "latest"]
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": "0x5d423c655aa0000"
+    }
+  }
+}
