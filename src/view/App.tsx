@@ -17,6 +17,7 @@ import { RoutePanel } from './RoutePanel.tsx'
 import { RouteStory } from './RouteStory.tsx'
 import { SwapCard } from './SwapCard.tsx'
 import type { TokenChoice } from './TokenPicker.tsx'
+import { TopLinks } from './TopLinks.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { useUi } from './ui-store.ts'
 import { WalletButton } from './WalletButton.tsx'
@@ -80,6 +81,7 @@ function Header({ wallet, demo }: { wallet: StoreApi<WalletState>; demo: DemoCon
         <span className="font-figure text-xl font-semibold tracking-[-.01em]">Routescope</span>
         <span className="flex-1" />
         <WalletButton wallet={wallet} demo={demo} />
+        <TopLinks />
         <ThemeToggle />
       </header>
       <DemoBanner demo={demo} />
