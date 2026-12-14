@@ -1,6 +1,8 @@
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import type { QuoteState } from '../flow/quote-loop.ts'
+import { RoutePanel } from './RoutePanel.tsx'
+import { RouteStory } from './RouteStory.tsx'
 import { SwapCard } from './SwapCard.tsx'
 import type { TokenChoice } from './TokenPicker.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
@@ -31,13 +33,27 @@ function Header() {
   )
 }
 
-export function App({ quotes, choice }: { quotes: StoreApi<QuoteState>; choice: TokenChoice }) {
+export function App({
+  quotes,
+  choice,
+  setPayAmount,
+}: {
+  quotes: StoreApi<QuoteState>
+  choice: TokenChoice
+  setPayAmount: (amount: bigint) => void
+}) {
   const state = useStore(quotes)
   return (
     <>
       <Header />
-      <main className="mx-auto flex w-full max-w-[420px] flex-col gap-3.5 px-3 pt-3 pb-5 md:pt-5">
-        <SwapCard state={state} choice={choice} />
+      <main className="mx-auto flex w-full max-w-[1280px] flex-col items-start gap-3.5 px-3 pt-3 pb-5 lg:flex-row lg:gap-[18px] lg:px-6 lg:pt-5 lg:pb-6">
+        <div className="flex w-full min-w-0 flex-col gap-3.5 lg:w-[420px] lg:flex-none">
+          <SwapCard state={state} choice={choice} />
+        </div>
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-3.5">
+          <RouteStory state={state} setPayAmount={setPayAmount} />
+          <RoutePanel state={state} />
+        </div>
       </main>
     </>
   )

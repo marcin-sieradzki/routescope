@@ -29,6 +29,6 @@ const choice = { tokens, choose: quotes.chooseToken }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App quotes={quotes.store} choice={choice} />
+    <App quotes={quotes.store} choice={choice} setPayAmount={quotes.setPayAmount} />
   </StrictMode>,
 )

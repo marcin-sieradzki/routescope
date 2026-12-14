@@ -82,6 +82,13 @@ const checks = [
   ['text', 'pos on swap card (low impact, Best)', (t) => [t.pos, t.solid]],
   ['text', 'warn on swap card (high impact)', (t) => [t.warn, t.solid]],
   ['text', 'neg on well (More than your balance)', (t) => [t.neg, well(t)]],
+  ['text', 'text on Route labels (chip-solid)', (t) => [t.text, t['chip-solid']]],
+  ['text', 'muted on Route labels (chip-solid)', (t) => [t.muted, t['chip-solid']]],
+  [
+    'text',
+    'accent-text on accent-soft (pressed size preset)',
+    (t) => [t['accent-text'], over(t['accent-soft'], well(t))],
+  ],
   ['graphic', 'focus ring (accent) on page', (t) => [t.accent, t.bg]],
   ['graphic', 'focus ring (accent) on swap card', (t) => [t.accent, t.solid]],
   ['graphic', 'focus ring (accent) on well', (t) => [t.accent, well(t)]],
@@ -92,6 +99,8 @@ const checks = [
     (t) => [over(t['field-line'], well(t)), well(t)],
   ],
   ['text', 'warn on chip (Unverified tag, highlighted row)', (t) => [t.warn, chip(t)]],
+  ['graphic', 'Route flow start on card', (t) => [t['flow-1'], t.solid]],
+  ['graphic', 'Route flow end on card', (t) => [t['flow-2'], t.solid]],
   ['info', 'line on swap card (decorative edge)', (t) => [over(t.line, t.solid), t.solid]],
   [
     'info',

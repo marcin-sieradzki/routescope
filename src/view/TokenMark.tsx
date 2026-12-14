@@ -1,24 +1,13 @@
 import { useState } from 'react'
 import type { Token } from '../flow/quote-loop.ts'
 import { cn } from './cn.ts'
+import { discOf, glyphOf } from './token-disc.ts'
 import { LISTED_LOGOS } from './token-logos.ts'
-
-// The design's discs: a token's own colours, or the SOL purple for one it doesn't know.
-const DISC: Record<string, [from: string, to: string, ink: string]> = {
-  SOL: ['#7463F7', '#2F36B8', '#FFFFFF'],
-  USDC: ['#1F74DB', '#123FA6', '#FFFFFF'],
-  USDT: ['#5BE3A8', '#14A070', '#03241A'],
-  JUP: ['#4FE8C0', '#12A88F', '#04241D'],
-  BONK: ['#FFC069', '#F0841F', '#3A1A00'],
-  JTO: ['#F5DC6A', '#D1A21F', '#2A1F00'],
-  mSOL: ['#FF9BD2', '#E65AA8', '#3A0A26'],
-  WIF: ['#E3D0AE', '#A8895A', '#2B1E08'],
-}
-const GLYPH: Record<string, string> = { USDC: '$', mSOL: 'm', JTO: 'Jt' }
 
 /** The fallback mark: a disc with the token's first letter, for a missing or broken logo. */
 function Disc({ token, className }: { token: Token; className: string }) {
-  const [from, to, ink] = (!token.unverified && DISC[token.symbol]) || DISC.SOL!
+  // An Unverified token never wears a Listed token's colours.
+  const { from, to, ink } = discOf(token.unverified ? '' : token.symbol)
   return (
     <span
       aria-hidden="true"
@@ -31,7 +20,7 @@ function Disc({ token, className }: { token: Token; className: string }) {
         color: ink,
       }}
     >
-      {(!token.unverified && GLYPH[token.symbol]) || token.symbol.slice(0, 1).toUpperCase()}
+      {token.unverified ? token.symbol.slice(0, 1).toUpperCase() : glyphOf(token.symbol)}
     </span>
   )
 }

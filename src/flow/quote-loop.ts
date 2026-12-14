@@ -74,6 +74,11 @@ export interface QuoteLoop {
    * keeps the Pay amount as typed, and re-quotes at once.
    */
   chooseToken(side: Side, token: Token): void
+  /**
+   * A new Pay amount in base units (Try a size): shown as typed text, its Quote asked at once
+   * with no debounce, dropping the Quote shown and the one in flight.
+   */
+  setPayAmount(amount: bigint): void
 }
 
 /** Only a live Quote can be reviewed; a Stale quote stays on screen, marked. */
@@ -334,6 +339,18 @@ export function createQuoteLoop({
       const pair = pickToken(state, side, token)
       if (pair.pay === state.pay && pair.receive === state.receive) return
       state.setTokens(pair)
+    },
+    setPayAmount(amount) {
+      const { pay, payAmount } = store.getState()
+      if (amount === payAmount) return
+      failures = 0
+      store.setState({
+        payText: amountText(amount, pay.decimals),
+        payAmount: amount,
+        quote: null,
+        quotedAt: null,
+      })
+      inputChanged({ debounce: false })
     },
   }
 }
