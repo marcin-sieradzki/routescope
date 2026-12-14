@@ -8,6 +8,7 @@
     "status": 429,
     "headers": {
       "content-type": "text/plain",
+      "date": "Mon, 14 Dec 2026 11:00:01 GMT",
       "x-ratelimit-remaining": "0",
       "x-ratelimit-reset": "1797246010"
     },

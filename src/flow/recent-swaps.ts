@@ -118,7 +118,10 @@ export function createRecentSwaps({
           if (status === null) {
             if (entry.passed) settle(signature, { status: 'expired', slot: null })
             else unseen.push(signature)
-          } else if (status.confirmationStatus !== 'processed') {
+          } else if (
+            status.confirmationStatus === 'confirmed' ||
+            status.confirmationStatus === 'finalized'
+          ) {
             settle(signature, {
               status: status.err === null ? 'confirmed' : 'failed',
               slot: status.slot,

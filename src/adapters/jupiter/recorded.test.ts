@@ -117,4 +117,24 @@ describe('Recorded quotes, when Jupiter cannot answer in demo', () => {
     await source.quote(request(5_000_000_000_000n), best)
     expect(asked).toHaveLength(3)
   })
+  it('keeps the failure when the Captures fail to load, and loads them again next time', async () => {
+    const live = jupiterAnswering({ kind: 'failed', reason: 'network' })
+    let loads = 0
+    const source = withRecordedQuotes({
+      live: live.jupiter,
+      clock: fakeClock(),
+      load: async () => {
+        loads += 1
+        if (loads === 1) throw new TypeError('Failed to fetch dynamically imported module')
+        return recordings
+      },
+    })
+    expect(await source.quote(request(5_000_000_000_000n), best)).toEqual({
+      kind: 'failed',
+      reason: 'network',
+    })
+    const second = await source.quote(request(5_000_000_000_000n), best)
+    expect(second.kind === 'quote' && second.quote.recorded).toEqual({ capturedAt: 'hand-made' })
+    expect(loads).toBe(2)
+  })
 })

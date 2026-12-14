@@ -201,13 +201,18 @@ describe('signing and sending the Swap', () => {
     await t.clock.advance(2000)
     expect(t.review.store.getState().status).toBe('sending')
 
+    // Nor is a status with no confirmation level.
+    t.proxy.state.statuses[SIGNATURE] = { slot: 389_214_650, err: null, confirmationStatus: null }
+    await t.clock.advance(2000)
+    expect(t.review.store.getState().status).toBe('sending')
+
     t.proxy.state.statuses[SIGNATURE] = {
       slot: 389_214_650,
       err: null,
       confirmationStatus: 'confirmed',
     }
     await t.clock.advance(2000)
-    expect(count(t.proxy.calls, 'getSignatureStatuses')).toBe(3)
+    expect(count(t.proxy.calls, 'getSignatureStatuses')).toBe(4)
     expect(t.review.store.getState()).toMatchObject({
       status: 'confirmed',
       sent: { signature: SIGNATURE, slot: 389_214_650, status: 'confirmed' },
@@ -219,7 +224,7 @@ describe('signing and sending the Swap', () => {
 
     // Polling stops once nothing is pending.
     await t.clock.advance(20_000)
-    expect(count(t.proxy.calls, 'getSignatureStatuses')).toBe(3)
+    expect(count(t.proxy.calls, 'getSignatureStatuses')).toBe(4)
   })
 
   it('never rebuilds or Simulates again once Sign is pressed', async () => {

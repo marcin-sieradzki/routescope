@@ -236,6 +236,15 @@ describe('RPC proxy handler', () => {
     expect((await handle(post(call('getBlockHeight'), { ip: '198.51.100.1' }))).status).toBe(200)
   })
 
+  it('counts each call in a batch against the per-IP limit', async () => {
+    const { handle } = proxyAnswering()
+    const batch = [1, 2, 3, 4, 5].map((id) => call('getBlockHeight', [], id))
+    for (let i = 0; i < 24; i++)
+      expect((await handle(post(batch, { ip: '198.51.100.3' }))).status).toBe(200)
+    // 120 calls in 24 batches: the next call is one too many.
+    expect((await handle(post(call('getBlockHeight'), { ip: '198.51.100.3' }))).status).toBe(429)
+  })
+
   it('passes an upstream error through, status and body, with the key scrubbed out', async () => {
     const lines: string[] = []
     const upstreamError = {

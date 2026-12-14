@@ -73,11 +73,12 @@ describe('Jupiter adapter, Tokens v2 search', () => {
     expect(answer.kind === 'tokens' && answer.tokens.map((t) => t.symbol)).toEqual(['JUP'])
   })
 
-  it('reports a 429 with its reset time', async () => {
+  it('reports a 429 with its reset time, read against Jupiter’s clock', async () => {
     const { tokens } = answering(limited)
+    // Jupiter's Date is 9 s before its reset.
     expect(await tokens.search('usd', search)).toEqual({
       kind: 'rate-limited',
-      resetAt: 1_797_246_010_000,
+      resetAt: START + 9000,
     })
   })
 

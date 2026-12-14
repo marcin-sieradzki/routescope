@@ -41,7 +41,8 @@ export function withRecordedQuotes({
   let limitedUntil = -Infinity
 
   function captures() {
-    recordings ??= load().then((saved) => {
+    if (recordings) return recordings
+    const loading = load().then((saved) => {
       const byKey = new Map<string, SavedAnswer>()
       for (const answer of saved) {
         // A 429 is a Capture too, but never a Recorded quote.
@@ -51,11 +52,23 @@ export function withRecordedQuotes({
       }
       return byKey
     })
-    return recordings
+    // A load that failed (a chunk that didn't arrive) is tried again on the next failure.
+    loading.catch(() => {
+      if (recordings === loading) recordings = null
+    })
+    recordings = loading
+    return loading
   }
 
+  /** The Recorded quote for `request`; null when none matches or the Captures didn't load. */
   async function recorded(request: QuoteRequest): Promise<QuoteAnswer | null> {
-    const saved = (await captures()).get(keyOf(request))
+    let byKey: Map<string, SavedAnswer>
+    try {
+      byKey = await captures()
+    } catch {
+      return null
+    }
+    const saved = byKey.get(keyOf(request))
     if (!saved) return null
     // Parsed by the same adapter as a live answer, from the saved Response.
     const replayer = createJupiter({ budget: { fetch: async () => replay(saved) } })

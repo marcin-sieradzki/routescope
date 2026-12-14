@@ -9,7 +9,7 @@ import type { SavedAnswer } from '../src/adapters/jupiter/replay.ts'
 export const FIXTURE_RPC_URL = 'https://routescope.marcinsieradzki.com/api/rpc'
 
 /** The headers the app reads (ADR 0007); the rest (cookies, CDN ids) is noise in a fixture. */
-const KEPT_HEADERS = ['content-type', 'x-ratelimit-remaining', 'x-ratelimit-reset']
+const KEPT_HEADERS = ['content-type', 'date', 'x-ratelimit-remaining', 'x-ratelimit-reset']
 
 export interface Capture extends SavedAnswer {
   note: string

@@ -109,7 +109,7 @@ The [Quote loop](src/flow/quote-loop.ts) asks 400 ms after typing stops and refr
 - **Methods forwarded:** only the reads and the Simulation the app needs: `getBalance`, `getTokenAccountsByOwner` (Token and Token-2022), `getMultipleAccounts` (at most 100 keys), `simulateTransaction`, `getSignatureStatuses` (at most 10), `getBlockHeight` and `getRecentPrioritizationFees`. There is no `sendTransaction`, because the wallet sends the Swap ([ADR 0003](docs/adr/0003-phantom-sends-the-swap.md)).
 - **Size:** bodies up to 16 KB, batches up to 5 calls.
 - **Origins:** the production domain, this project's Vercel URLs and localhost.
-- **Rate:** 120 requests per 60 s per IP in each warm instance, backed by a Vercel WAF rule.
+- **Rate:** 120 calls per 60 s per IP in each warm instance (a batch counts each of its calls), backed by a Vercel WAF rule of 120 requests.
 - **Errors:** upstream text is passed on with the key scrubbed out. When the proxy fails, wallet features say "RPC unavailable" and Quotes keep working.
 
 Set up in Vercel (Marcin):

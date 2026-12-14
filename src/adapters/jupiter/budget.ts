@@ -40,6 +40,8 @@ export interface BudgetOptions {
   spacingMs?: number
   /** How long to hold calls after a 429 that names no reset time. */
   fallbackWaitMs?: number
+  /** The longest a reset time holds calls, in case Jupiter's clock and ours disagree. */
+  maxWaitMs?: number
 }
 
 interface Waiting {
@@ -58,6 +60,7 @@ export function createBudget({
   clock,
   spacingMs = 2200,
   fallbackWaitMs = 10_000,
+  maxWaitMs = 60_000,
 }: BudgetOptions): Budget {
   const waiting: Waiting[] = []
   let order = 0
@@ -65,9 +68,19 @@ export function createBudget({
   let heldUntil = -Infinity
   let cancelTimer: (() => void) | null = null
 
+  /**
+   * When calls may go again, on the local clock. `x-ratelimit-reset` is a time on Jupiter's clock,
+   * so it is read against Jupiter's `Date` header when the browser exposes it, else against the
+   * local clock, and never more than `maxWaitMs` ahead. Null without a reset still ahead.
+   */
   function resetTime(response: Response): number | null {
     const reset = Number(response.headers.get('x-ratelimit-reset') ?? NaN)
-    return Number.isFinite(reset) && reset > 0 ? reset * 1000 : null
+    if (!Number.isFinite(reset) || reset <= 0) return null
+    const now = clock.now()
+    const sent = Date.parse(response.headers.get('date') ?? '')
+    const wait = reset * 1000 - (Number.isFinite(sent) ? sent : now)
+    if (wait <= 0) return null
+    return now + Math.min(wait, maxWaitMs)
   }
 
   function pump() {

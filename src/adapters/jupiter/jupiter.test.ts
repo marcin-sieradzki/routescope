@@ -107,9 +107,11 @@ describe('Jupiter adapter', () => {
 
   it('answers rate-limited with the reset time after a 429', async () => {
     const { jupiter } = answering(limited)
+    const { date, 'x-ratelimit-reset': reset } = limited.response.headers
+    // The reset is read against Jupiter's Date, then counted on the local clock.
     expect(await jupiter.quote(request(1_000_000_000n), best)).toEqual({
       kind: 'rate-limited',
-      resetAt: Number(limited.response.headers['x-ratelimit-reset']) * 1000,
+      resetAt: START + Number(reset) * 1000 - Date.parse(date),
     })
   })
 

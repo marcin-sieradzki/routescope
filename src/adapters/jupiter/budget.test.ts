@@ -132,4 +132,62 @@ describe('Jupiter budget (ADR 0007)', () => {
     await clock.advance(20_000)
     expect(calls.at(-1)).toEqual({ url: 'next', at: resetSeconds * 1000 })
   })
+  it('reads the reset against Jupiter’s Date header, so a skewed clock waits the right time', async () => {
+    // The local clock runs an hour ahead of Jupiter's.
+    const clock = fakeClock(START + 3_600_000)
+    const jupiterNow = START
+    const { fetch, calls } = fakeFetch(clock, (url) =>
+      url === 'limited'
+        ? new Response('', {
+            status: 429,
+            headers: {
+              date: new Date(jupiterNow).toUTCString(),
+              'x-ratelimit-reset': String(jupiterNow / 1000 + 9),
+            },
+          })
+        : ok(),
+    )
+    const budget = createBudget({ fetch, clock })
+    await expect(budget.fetch('limited', { priority: Priority.bestQuote })).rejects.toEqual(
+      new RateLimited(clock.now() + 9000),
+    )
+    void budget.fetch('after', { priority: Priority.bestQuote })
+    await clock.advance(20_000)
+    expect(calls.at(-1)).toEqual({ url: 'after', at: START + 3_600_000 + 9000 })
+  })
+
+  it('never holds calls more than 60 s, whatever the reset says', async () => {
+    const clock = fakeClock(START)
+    const { fetch, calls } = fakeFetch(clock, (url) =>
+      url === 'limited'
+        ? new Response('', {
+            status: 429,
+            headers: { 'x-ratelimit-reset': String(START / 1000 + 3 * 3600) },
+          })
+        : ok(),
+    )
+    const budget = createBudget({ fetch, clock })
+    await expect(budget.fetch('limited', { priority: Priority.bestQuote })).rejects.toEqual(
+      new RateLimited(START + 60_000),
+    )
+    void budget.fetch('after', { priority: Priority.bestQuote })
+    await clock.advance(120_000)
+    expect(calls.at(-1)).toEqual({ url: 'after', at: START + 60_000 })
+  })
+
+  it('waits the fallback time after a 429 whose reset has already passed by the local clock', async () => {
+    const clock = fakeClock(START)
+    const { fetch } = fakeFetch(
+      clock,
+      () =>
+        new Response('', {
+          status: 429,
+          headers: { 'x-ratelimit-reset': String(START / 1000 - 3600) },
+        }),
+    )
+    const budget = createBudget({ fetch, clock })
+    await expect(budget.fetch('limited', { priority: Priority.bestQuote })).rejects.toEqual(
+      new RateLimited(START + 10_000),
+    )
+  })
 })

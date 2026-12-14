@@ -16,8 +16,11 @@ export const MAX_ACCOUNT_KEYS = 100
 export const MAX_SIGNATURES = 10
 /** Solana's own limit for `getRecentPrioritizationFees`. */
 export const MAX_FEE_ACCOUNTS = 128
-/** The per-IP counter: the same budget as the WAF rule, kept per warm instance (best effort). */
-export const IP_LIMIT = { requests: 120, windowMs: 60_000 }
+/**
+ * The per-IP counter, kept per warm instance (best effort): the WAF rule's 120 a minute, but
+ * counting each call in a batch, as Helius does.
+ */
+export const IP_LIMIT = { calls: 120, windowMs: 60_000 }
 const UPSTREAM_TIMEOUT_MS = 10_000
 
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
@@ -101,21 +104,26 @@ export function createRpcHandler({
     const origin = request.headers.get('origin')
     if (!origin || !isAllowedOrigin(origin, origins))
       return refuse(403, -32600, 'Origin not allowed')
-    if (!counter.take(clientIp(request))) {
+
+    const text = await readCapped(request, MAX_BODY_BYTES)
+    let body: unknown
+    let parsed = false
+    if (text !== null)
+      try {
+        body = JSON.parse(text)
+        parsed = true
+      } catch {
+        // Refused below, once counted.
+      }
+    // The per-IP counter counts calls, so a batch costs what its calls cost upstream.
+    if (!counter.take(clientIp(request), Array.isArray(body) ? Math.max(1, body.length) : 1)) {
       log('rpc: per-IP limit reached')
       return refuse(429, -32005, 'Too many requests', {
         'retry-after': String(Math.ceil(IP_LIMIT.windowMs / 1000)),
       })
     }
-
-    const text = await readCapped(request, MAX_BODY_BYTES)
     if (text === null) return refuse(413, -32600, `Body over ${MAX_BODY_BYTES} bytes`)
-    let body: unknown
-    try {
-      body = JSON.parse(text)
-    } catch {
-      return refuse(400, -32700, 'Parse error')
-    }
+    if (!parsed) return refuse(400, -32700, 'Parse error')
     const batch = Array.isArray(body)
     const calls = batch ? (body as unknown[]) : [body]
     if (calls.length === 0) return refuse(400, -32600, 'Empty batch')
@@ -241,7 +249,8 @@ function clientIp(request: Request): string {
 function ipCounter(now: () => number) {
   const windows = new Map<string, { start: number; count: number }>()
   return {
-    take(ip: string): boolean {
+    /** Counts `calls` against `ip`; false once its window is over the limit. */
+    take(ip: string, calls: number): boolean {
       const at = now()
       if (windows.size > 10_000) {
         for (const [key, window] of windows)
@@ -249,11 +258,11 @@ function ipCounter(now: () => number) {
       }
       const window = windows.get(ip)
       if (!window || at - window.start >= IP_LIMIT.windowMs) {
-        windows.set(ip, { start: at, count: 1 })
-        return true
+        windows.set(ip, { start: at, count: calls })
+        return calls <= IP_LIMIT.calls
       }
-      window.count += 1
-      return window.count <= IP_LIMIT.requests
+      window.count += calls
+      return window.count <= IP_LIMIT.calls
     },
   }
 }
