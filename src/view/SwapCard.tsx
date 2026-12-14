@@ -1,26 +1,7 @@
 import type { QuoteState, Token } from '../flow/quote-loop.ts'
 import { formatUnits } from './format.ts'
-
-const DISC: Record<string, { from: string; to: string; ink: string; glyph: string }> = {
-  SOL: { from: '#7463F7', to: '#2F36B8', ink: '#FFFFFF', glyph: 'S' },
-  USDC: { from: '#1F74DB', to: '#123FA6', ink: '#FFFFFF', glyph: '$' },
-}
-
-function TokenMark({ token }: { token: Token }) {
-  const disc = DISC[token.symbol] ?? { from: '#7463F7', to: '#2F36B8', ink: '#FFFFFF', glyph: '' }
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-8 place-items-center rounded-full font-figure text-[15px] font-semibold shadow-(--disc-shadow)"
-      style={{
-        background: `radial-gradient(circle at 30% 20%, rgba(255,255,255,.5), rgba(255,255,255,0) 46%), linear-gradient(145deg, ${disc.from}, ${disc.to})`,
-        color: disc.ink,
-      }}
-    >
-      {disc.glyph || token.symbol.slice(0, 1)}
-    </span>
-  )
-}
+import { TokenMark } from './TokenMark.tsx'
+import { TokenPicker, type TokenChoice } from './TokenPicker.tsx'
 
 function TokenChip({ token }: { token: Token }) {
   return (
@@ -41,8 +22,8 @@ const STATUS: Record<QuoteState['status'], string | null> = {
   'no-route': 'No route for this pair or size',
 }
 
-/** The swap card, drawn from the Quote loop's state. */
-export function SwapCard({ state }: { state: QuoteState }) {
+/** The swap card, drawn from the Quote loop's state; with `choice`, its token chips open the token picker. */
+export function SwapCard({ state, choice }: { state: QuoteState; choice?: TokenChoice }) {
   const { pay, receive, payAmount, quote, status } = state
   const receiveText = quote ? formatUnits(quote.outAmount, receive.decimals) : '—'
   const note = status === 'stale' && !quote ? 'Can’t reach Jupiter, retrying' : STATUS[status]
@@ -62,7 +43,11 @@ export function SwapCard({ state }: { state: QuoteState }) {
           <span className="min-w-0 flex-1 font-figure text-[30px] leading-[1.1] font-semibold tracking-[-.02em] tabular-nums md:text-[38px]">
             {trimZeros(formatUnits(payAmount, pay.decimals))}
           </span>
-          <TokenChip token={pay} />
+          {choice ? (
+            <TokenPicker side="pay" token={pay} choice={choice} />
+          ) : (
+            <TokenChip token={pay} />
+          )}
         </div>
       </div>
       <div className="rounded-[20px] border border-line bg-well px-3.5 pt-3 pb-3.5">
@@ -75,7 +60,11 @@ export function SwapCard({ state }: { state: QuoteState }) {
           >
             {receiveText}
           </output>
-          <TokenChip token={receive} />
+          {choice ? (
+            <TokenPicker side="receive" token={receive} choice={choice} />
+          ) : (
+            <TokenChip token={receive} />
+          )}
         </div>
         {note && <p className="m-0 mt-1.5 text-xs text-muted">{note}</p>}
       </div>

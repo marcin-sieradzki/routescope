@@ -14,12 +14,13 @@ import { wire } from './wire.ts'
 
 // Jupiter is called straight from the browser, keyless (ADR 0007); `fetch` is bound so the
 // budget can call it detached from `window`.
-const { quotes } = wire({ fetch: window.fetch.bind(window), clock: systemClock })
+const { quotes, tokens } = wire({ fetch: window.fetch.bind(window), clock: systemClock })
 quotes.start()
 followSystemTheme()
+const choice = { tokens, choose: quotes.chooseToken }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App quotes={quotes.store} />
+    <App quotes={quotes.store} choice={choice} />
   </StrictMode>,
 )

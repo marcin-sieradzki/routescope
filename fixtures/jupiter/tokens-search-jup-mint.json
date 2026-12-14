@@ -1,0 +1,33 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Jupiter's Tokens v2 MintInformation (developers.jup.ag) until real Captures replace it (ticket #14): a pasted mint answers with that one token.",
+  "request": {
+    "url": "https://api.jup.ag/tokens/v2/search?query=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-ratelimit-remaining": "40",
+      "x-ratelimit-reset": "1797246010"
+    },
+    "body": [
+      {
+        "id": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "name": "Jupiter",
+        "symbol": "JUP",
+        "icon": "https://static.jup.ag/jup/icon.png",
+        "decimals": 6,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "holderCount": 803114,
+        "organicScore": 96.1,
+        "organicScoreLabel": "high",
+        "isVerified": true,
+        "tags": ["verified", "strict"],
+        "usdPrice": 0.4182,
+        "liquidity": 21933012.7,
+        "updatedAt": "2026-12-14T11:58:02.114Z"
+      }
+    ]
+  }
+}

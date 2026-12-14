@@ -8,10 +8,10 @@ import {
   type QuoteAnswer,
   type QuoteRequest,
 } from '../model/quote.ts'
-import { SOL, USDC, type Token } from '../model/tokens.ts'
+import { pickToken, rescale, SOL, USDC, type Side, type Token } from '../model/tokens.ts'
 
 export type { Quote } from '../model/quote.ts'
-export type { Token } from '../model/tokens.ts'
+export type { Side, Token } from '../model/tokens.ts'
 
 /** What the Quote loop needs from the Jupiter adapter. */
 export interface QuoteSource {
@@ -45,6 +45,11 @@ export interface QuoteLoop {
   store: StoreApi<QuoteState>
   start(): void
   stop(): void
+  /**
+   * The token picker's seam: puts `token` on `side` (picking the other side's token swaps them),
+   * keeps the Pay amount as typed, and re-quotes at once.
+   */
+  chooseToken(side: Side, token: Token): void
 }
 
 const REFRESH_MS = 20_000
@@ -136,6 +141,24 @@ export function createQuoteLoop({
       inFlight = null
       cancelNext?.()
       cancelNext = null
+    },
+    chooseToken(side, token) {
+      const state = store.getState()
+      const pair = pickToken(state, side, token)
+      if (pair.pay === state.pay && pair.receive === state.receive) return
+      store.setState({
+        ...pair,
+        payAmount: rescale(state.payAmount, state.pay.decimals, pair.pay.decimals),
+        status: 'loading',
+        quote: null,
+        quotedAt: null,
+        retryAt: null,
+      })
+      if (!running) return
+      cancelNext?.()
+      cancelNext = null
+      failures = 0
+      void ask()
     },
   }
 }
