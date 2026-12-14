@@ -46,6 +46,14 @@
     0 2px 8px rgba(0, 0, 0, 0.4);
   --tok-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --tok-bg: rgba(255, 255, 255, 0.09);
+  --card: linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.028));
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 44px rgba(0, 0, 0, 0.32);
+  --chip-solid: #161a26;
+  --svg-line: #2d3447;
+  --flow-1: #5cf2ee;
+  --flow-2: #5b7cff;
+  --flow-dot: #ddfbff;
+  --accent-soft: rgba(69, 230, 255, 0.13);
 }
 
 :root[data-theme='light'] {
@@ -89,6 +97,14 @@
     0 2px 6px rgba(28, 44, 90, 0.22);
   --tok-shadow: 0 2px 8px rgba(28, 44, 90, 0.1);
   --tok-bg: #ffffff;
+  --card: rgba(255, 255, 255, 0.88);
+  --card-shadow: inset 0 1px 0 #ffffff, 0 14px 36px rgba(28, 44, 90, 0.08);
+  --chip-solid: #ffffff;
+  --svg-line: #cbd3e2;
+  --flow-1: #0a9be6;
+  --flow-2: #3d4fe0;
+  --flow-dot: #0a3f96;
+  --accent-soft: #e1ecfc;
 }
 
 :root {
@@ -140,6 +156,10 @@
   --color-neg: var(--neg);
   --color-head: var(--head-bg);
   --color-tok: var(--tok-bg);
+  --color-chip-solid: var(--chip-solid);
+  --color-svg-line: var(--svg-line);
+  --color-flow-dot: var(--flow-dot);
+  --color-accent-soft: var(--accent-soft);
   --font-text: var(--type-text);
   --font-figure: var(--type-figure);
   --font-number: var(--type-number);
@@ -175,4 +195,40 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The Route diagram's flow (ADR 0012): plays when its group mounts, which the View keys by the
+   Route's shape, so a refresh with the same shape doesn't replay it. */
+.route-draw {
+  stroke-dasharray: 1;
+  animation: route-draw 0.9s ease-out both;
+}
+
+.route-dots {
+  animation: route-dots 1.4s linear 4;
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes route-dots {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-draw,
+  .route-dots {
+    animation: none;
+  }
 }

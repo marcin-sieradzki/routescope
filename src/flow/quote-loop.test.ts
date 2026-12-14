@@ -131,4 +131,39 @@ describe('Quote loop', () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]!.signal?.aborted).toBe(true)
   })
+
+  it('asks at once for a new Pay amount, dropping the call in flight and the old Quote', async () => {
+    const { source, asked, clock } = fakeSource(
+      { kind: 'quote', quote: quoteOf(57_991_873n) },
+      { kind: 'quote', quote: quoteOf(289_928_027_683n) },
+    )
+    const loop = createQuoteLoop({ source, clock })
+    loop.start()
+    await clock.advance(5000)
+    loop.setPayAmount(5_000_000_000_000n)
+    expect(loop.store.getState()).toMatchObject({
+      payAmount: 5_000_000_000_000n,
+      status: 'loading',
+      quote: null,
+    })
+    await clock.advance(0)
+    expect(asked.map((a) => [a.request.amount, a.at])).toEqual([
+      [1_000_000_000n, START],
+      [5_000_000_000_000n, START + 5000],
+    ])
+    expect(loop.store.getState().quote?.outAmount).toBe(289_928_027_683n)
+    await clock.advance(19_999)
+    expect(asked).toHaveLength(2)
+    await clock.advance(1)
+    expect(asked.at(-1)).toMatchObject({ at: START + 25_000 })
+  })
+
+  it('aborts a call still in flight when the Pay amount changes', async () => {
+    const { source, asked, clock } = fakeSource({ kind: 'quote', quote: quoteOf(57_991_873n) })
+    const loop = createQuoteLoop({ source, clock })
+    loop.start()
+    loop.setPayAmount(250_000_000_000n)
+    expect(asked[0]!.signal?.aborted).toBe(true)
+    expect(asked[1]!.request.amount).toBe(250_000_000_000n)
+  })
 })

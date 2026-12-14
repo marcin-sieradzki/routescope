@@ -20,6 +20,6 @@ followSystemTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App quotes={quotes.store} />
+    <App quotes={quotes.store} setPayAmount={quotes.setPayAmount} />
   </StrictMode>,
 )

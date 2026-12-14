@@ -45,6 +45,8 @@ export interface QuoteLoop {
   store: StoreApi<QuoteState>
   start(): void
   stop(): void
+  /** A new Pay amount, in base units: asks for its Quote at once, dropping the one in flight. */
+  setPayAmount(amount: bigint): void
 }
 
 const REFRESH_MS = 20_000
@@ -136,6 +138,22 @@ export function createQuoteLoop({
       inFlight = null
       cancelNext?.()
       cancelNext = null
+    },
+    setPayAmount(amount) {
+      if (amount === store.getState().payAmount) return
+      inFlight?.abort()
+      inFlight = null
+      cancelNext?.()
+      cancelNext = null
+      failures = 0
+      store.setState({
+        payAmount: amount,
+        status: 'loading',
+        quote: null,
+        quotedAt: null,
+        retryAt: null,
+      })
+      void ask()
     },
   }
 }

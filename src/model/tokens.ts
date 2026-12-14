@@ -19,3 +19,11 @@ export const USDC: Token = {
   mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   decimals: 6,
 }
+
+// An intermediate token big Routes Hop through; the token picker's ticket lists it with the rest.
+export const USDT: Token = {
+  symbol: 'USDT',
+  name: 'Tether USD',
+  mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  decimals: 6,
+}

@@ -74,8 +74,9 @@ const twMerge = createTailwindMerge(() => ({
     'outline-offset': [{ 'outline-offset': [any] }],
     shadow: [{ shadow: [any] }],
     fill: [{ fill: [any] }],
-    stroke: [{ stroke: ['current', 'none'] }],
-    'stroke-w': [{ stroke: [any] }],
+    stroke: [{ stroke: ['current', 'none', (v: string) => !/^\[?\d/.test(v)] }],
+    'stroke-w': [{ stroke: [number, (v: string) => /^\[\d/.test(v)] }],
+    'backdrop-blur': [{ 'backdrop-blur': [any] }],
   },
   conflictingClassGroups: {
     sr: [
