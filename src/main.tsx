@@ -15,6 +15,14 @@ import { wire } from './wire.ts'
 // Jupiter is called straight from the browser, keyless (ADR 0007); `fetch` is bound so the
 // budget can call it detached from `window`.
 const { quotes } = wire({ fetch: window.fetch.bind(window), clock: systemClock })
+// The Quote loop pauses while the tab is hidden or the browser is offline (ADR 0007).
+quotes.setVisible(document.visibilityState === 'visible')
+quotes.setOnline(navigator.onLine)
+document.addEventListener('visibilitychange', () =>
+  quotes.setVisible(document.visibilityState === 'visible'),
+)
+window.addEventListener('online', () => quotes.setOnline(true))
+window.addEventListener('offline', () => quotes.setOnline(false))
 quotes.start()
 followSystemTheme()
 

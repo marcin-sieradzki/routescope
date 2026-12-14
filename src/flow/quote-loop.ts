@@ -4,10 +4,12 @@ import {
   oneOf,
   PLACEHOLDER_TAKER,
   Priority,
+  type PriceAnswer,
   type Quote,
   type QuoteAnswer,
   type QuoteRequest,
 } from '../model/quote.ts'
+import { amountText, needsPrices, parseAmount, type Prices } from '../model/swap.ts'
 import { SOL, USDC, type Token } from '../model/tokens.ts'
 
 export type { Quote } from '../model/quote.ts'
@@ -19,64 +21,122 @@ export interface QuoteSource {
     request: QuoteRequest,
     call: { priority: Priority; signal?: AbortSignal },
   ): Promise<QuoteAnswer>
+  prices(mints: string[], call: { priority: Priority; signal?: AbortSignal }): Promise<PriceAnswer>
 }
 
 /**
- * `live`: the Quote is current. `paused`: Jupiter rate-limited us; the last Quote stays until
- * `retryAt`. `stale`: the last call failed; the last Quote, if any, stays, marked.
+ * `live`: the Quote is current. `loading`: asking for the current input; a Quote still shown is
+ * for an earlier amount or Slippage limit. `paused`: Jupiter rate-limited us until `retryAt`.
+ * `stale`: the Quote is too old or the last refresh failed. `offline`: the browser has no network.
+ * `empty`: no Pay amount to quote. Only a `live` Quote can be reviewed.
  */
-export type QuoteStatus = 'loading' | 'live' | 'paused' | 'stale' | 'no-route'
+export type QuoteStatus = 'loading' | 'live' | 'paused' | 'stale' | 'offline' | 'no-route' | 'empty'
 
 export interface QuoteState {
   pay: Token
   receive: Token
-  /** In the Pay token's base units (ADR 0006). */
-  payAmount: bigint
+  /** The Pay amount as typed. */
+  payText: string
+  /** The typed Pay amount in the Pay token's base units (ADR 0006); null when it isn't one. */
+  payAmount: bigint | null
   slippageBps: number
   status: QuoteStatus
   quote: Quote | null
   /** When `quote` arrived, ms since the epoch. */
   quotedAt: number | null
+  /** When the next refresh of a live Quote goes out; null while none is planned. */
+  nextQuoteAt: number | null
   /** When the loop asks again after a rate limit. */
   retryAt: number | null
+  /** USD per whole token, by mint, from Price v3. */
+  prices: Prices
+
+  /** Debounced: asks 400 ms after the last change. */
+  typePayAmount(text: string): void
+  /** Swaps Pay and Receive, paying the Receive amount. */
+  flip(): void
+  /** The token picker's seam. */
+  setTokens(tokens: { pay?: Token; receive?: Token }): void
+  setSlippage(bps: number): void
 }
 
 export interface QuoteLoop {
   store: StoreApi<QuoteState>
   start(): void
   stop(): void
+  /** Pauses while the tab is hidden. */
+  setVisible(visible: boolean): void
+  setOnline(online: boolean): void
+  /** The Quote taker: the connected wallet, or the placeholder. */
+  setTaker(address: string): void
 }
 
+/** Only a live Quote can be reviewed; a Stale quote stays on screen, marked. */
+export const canReview = (state: QuoteState): boolean =>
+  state.status === 'live' && state.quote !== null
+
+const DEBOUNCE_MS = 400
 const REFRESH_MS = 20_000
+const CACHE_MS = 30_000
+const PRICES_MS = 60_000
 const BACKOFF_MS = [5000, 10_000, 20_000, 30_000]
 
 export function createQuoteLoop({
   source,
   clock,
-  taker = PLACEHOLDER_TAKER,
+  taker: firstTaker = PLACEHOLDER_TAKER,
 }: {
   source: QuoteSource
   clock: Clock
   taker?: string
 }): QuoteLoop {
-  const store = createStore<QuoteState>(() => ({
-    pay: SOL,
-    receive: USDC,
-    payAmount: oneOf(SOL.decimals),
-    slippageBps: 50,
-    status: 'loading',
-    quote: null,
-    quotedAt: null,
-    retryAt: null,
-  }))
+  let taker = firstTaker
   let running = false
+  let visible = true
+  let online = true
+  let failures = 0
   let inFlight: AbortController | null = null
   let cancelNext: (() => void) | null = null
-  let failures = 0
+  let pricesInFlight: AbortController | null = null
+  let cancelPrices: (() => void) | null = null
+  let pricedAt: number | null = null
+  const cache = new Map<string, { quote: Quote; at: number }>()
 
-  function schedule(ms: number) {
+  const active = () => running && visible && online
+
+  const key = ({ pay, receive, payAmount, slippageBps }: QuoteState) =>
+    `${taker}|${pay.mint}|${receive.mint}|${payAmount}|${slippageBps}`
+
+  function cached(state: QuoteState) {
+    const hit = cache.get(key(state))
+    return hit && clock.now() - hit.at < CACHE_MS ? hit : null
+  }
+
+  function halt() {
+    inFlight?.abort()
+    inFlight = null
     cancelNext?.()
-    cancelNext = clock.after(ms, () => void ask())
+    cancelNext = null
+  }
+
+  function haltPrices() {
+    pricesInFlight?.abort()
+    pricesInFlight = null
+    cancelPrices?.()
+    cancelPrices = null
+  }
+
+  /** Asks again after `ms`; only an input change may answer from the cache. */
+  function schedule(ms: number, { fromCache = false } = {}) {
+    cancelNext?.()
+    cancelNext = clock.after(ms, () => void ask({ fromCache }))
+  }
+
+  /** Shows a live Quote and plans its refresh. */
+  function show(quote: Quote, at: number) {
+    const nextQuoteAt = at + REFRESH_MS
+    store.setState({ status: 'live', quote, quotedAt: at, nextQuoteAt, retryAt: null })
+    schedule(nextQuoteAt - clock.now())
   }
 
   function settle(answer: QuoteAnswer) {
@@ -84,30 +144,35 @@ export function createQuoteLoop({
     switch (answer.kind) {
       case 'quote':
         failures = 0
-        store.setState({ status: 'live', quote: answer.quote, quotedAt: now, retryAt: null })
-        return schedule(REFRESH_MS)
+        for (const [k, hit] of cache) if (now - hit.at >= CACHE_MS) cache.delete(k)
+        cache.set(key(store.getState()), { quote: answer.quote, at: now })
+        return show(answer.quote, now)
       case 'no-route':
         failures = 0
-        store.setState({ status: 'no-route', quote: null, quotedAt: null, retryAt: null })
+        store.setState({ status: 'no-route', quote: null, quotedAt: null, nextQuoteAt: null })
         return schedule(REFRESH_MS)
       case 'rate-limited':
-        store.setState({ status: 'paused', retryAt: answer.resetAt })
+        store.setState({ status: 'paused', retryAt: answer.resetAt, nextQuoteAt: null })
         return schedule(answer.resetAt - now)
       case 'failed': {
         const wait = BACKOFF_MS[Math.min(failures, BACKOFF_MS.length - 1)]!
         failures += 1
-        store.setState({ status: 'stale', retryAt: null })
+        store.setState({ status: 'stale', retryAt: null, nextQuoteAt: null })
         return schedule(wait)
       }
     }
   }
 
-  async function ask() {
-    if (!running) return
-    inFlight?.abort()
+  async function ask({ fromCache = false } = {}) {
+    if (!active()) return
+    halt()
+    const state = store.getState()
+    const { pay, receive, payAmount, slippageBps } = state
+    if (!payAmount) return
+    const hit = fromCache ? cached(state) : null
+    if (hit) return show(hit.quote, hit.at)
     const controller = new AbortController()
     inFlight = controller
-    const { pay, receive, payAmount, slippageBps } = store.getState()
     let answer: QuoteAnswer
     try {
       answer = await source.quote(
@@ -118,24 +183,146 @@ export function createQuoteLoop({
       if (controller.signal.aborted) return
       throw error
     }
-    if (controller.signal.aborted || !running) return
+    if (controller.signal.aborted) return
     inFlight = null
     settle(answer)
   }
+
+  async function askPrices() {
+    if (!active()) return
+    haltPrices()
+    const { pay, receive } = store.getState()
+    if (!needsPrices(pay, receive)) return
+    const controller = new AbortController()
+    pricesInFlight = controller
+    pricedAt = clock.now()
+    let answer: PriceAnswer
+    try {
+      answer = await source.prices([pay.mint, receive.mint], {
+        priority: Priority.prices,
+        signal: controller.signal,
+      })
+    } catch (error) {
+      if (controller.signal.aborted) return
+      throw error
+    }
+    if (controller.signal.aborted) return
+    pricesInFlight = null
+    if (answer.kind === 'prices')
+      store.setState((s) => ({ prices: { ...s.prices, ...answer.prices } }))
+    cancelPrices = clock.after(PRICES_MS, () => void askPrices())
+  }
+
+  /** The input changed: drop what was asked for the old input, then ask for the new one. */
+  function inputChanged({ debounce }: { debounce: boolean }) {
+    halt()
+    const state = store.getState()
+    if (!state.payAmount) {
+      store.setState({ status: 'empty', quote: null, quotedAt: null, nextQuoteAt: null })
+      return
+    }
+    store.setState({ status: 'loading', nextQuoteAt: null, retryAt: null })
+    if (!active()) return
+    if (debounce) schedule(DEBOUNCE_MS, { fromCache: true })
+    else void ask({ fromCache: true })
+  }
+
+  function tokensChanged() {
+    store.setState({ quote: null, quotedAt: null })
+    haltPrices()
+    inputChanged({ debounce: false })
+    void askPrices()
+  }
+
+  /** Back from hidden or offline: keep a fresh Quote, ask now for an old one. */
+  function resume() {
+    if (!active()) return
+    const { quote, quotedAt } = store.getState()
+    const age = quotedAt === null ? Infinity : clock.now() - quotedAt
+    if (quote && age < REFRESH_MS && store.getState().status === 'live') show(quote, quotedAt!)
+    else {
+      if (quote && age >= CACHE_MS) store.setState({ status: 'stale' })
+      void ask()
+    }
+    if (pricedAt === null || clock.now() - pricedAt >= PRICES_MS) void askPrices()
+    else cancelPrices = clock.after(pricedAt + PRICES_MS - clock.now(), () => void askPrices())
+  }
+
+  function pause(status?: QuoteStatus) {
+    halt()
+    haltPrices()
+    store.setState({ nextQuoteAt: null, ...(status && { status }) })
+  }
+
+  const store = createStore<QuoteState>((set, get) => ({
+    pay: SOL,
+    receive: USDC,
+    payText: '1',
+    payAmount: oneOf(SOL.decimals),
+    slippageBps: 50,
+    status: 'loading',
+    quote: null,
+    quotedAt: null,
+    nextQuoteAt: null,
+    retryAt: null,
+    prices: {},
+
+    typePayAmount(text) {
+      set({ payText: text, payAmount: parseAmount(text, get().pay.decimals) })
+      inputChanged({ debounce: true })
+    },
+    flip() {
+      const { pay, receive, quote, payText } = get()
+      const text = quote ? amountText(quote.outAmount, receive.decimals) : payText
+      set({
+        pay: receive,
+        receive: pay,
+        payText: text,
+        payAmount: parseAmount(text, receive.decimals),
+      })
+      tokensChanged()
+    },
+    setTokens(tokens) {
+      const pay = tokens.pay ?? get().pay
+      const receive = tokens.receive ?? get().receive
+      set({ pay, receive, payAmount: parseAmount(get().payText, pay.decimals) })
+      tokensChanged()
+    },
+    setSlippage(bps) {
+      if (bps === get().slippageBps) return
+      set({ slippageBps: bps })
+      inputChanged({ debounce: false })
+    },
+  }))
 
   return {
     store,
     start() {
       if (running) return
       running = true
-      void ask()
+      resume()
     },
     stop() {
       running = false
-      inFlight?.abort()
-      inFlight = null
-      cancelNext?.()
-      cancelNext = null
+      halt()
+      haltPrices()
+    },
+    setVisible(next) {
+      if (next === visible) return
+      visible = next
+      if (visible) resume()
+      else pause()
+    },
+    setOnline(next) {
+      if (next === online) return
+      online = next
+      if (online) resume()
+      else pause('offline')
+    },
+    setTaker(address) {
+      if (address === taker) return
+      taker = address
+      inputChanged({ debounce: false })
     },
   }
 }

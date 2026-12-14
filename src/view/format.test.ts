@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUnits } from './format.ts'
+import { formatPercent, formatRate, formatSol, formatUnits, formatUsd } from './format.ts'
 
 describe('formatUnits: base units to text, only for display (ADR 0006)', () => {
   it('shows a USDC amount under 1,000 with four decimals, rounded', () => {
@@ -22,5 +22,28 @@ describe('formatUnits: base units to text, only for display (ADR 0006)', () => {
 
   it('shows a token without decimals as a whole number', () => {
     expect(formatUnits(50_000_000n, 0)).toBe('50,000,000')
+  })
+})
+
+describe('display text for USD, rates, percentages and fees', () => {
+  it('shows USD with cents and grouped thousands', () => {
+    expect(formatUsd(57.991873)).toBe('$57.99')
+    expect(formatUsd(289_928.0277)).toBe('$289,928.03')
+  })
+
+  it('shows a rate of 1 or more with two decimals, and a small one with six', () => {
+    expect(formatRate(57.98561)).toBe('57.99')
+    expect(formatRate(1 / 57.98561)).toBe('0.017246')
+  })
+
+  it('shows a Price impact under 0.01% as such', () => {
+    expect(formatPercent(0.41)).toBe('0.41%')
+    expect(formatPercent(0.00172)).toBe('<0.01%')
+    expect(formatPercent(0)).toBe('0%')
+  })
+
+  it('shows lamports as SOL with six decimals', () => {
+    expect(formatSol(5000n)).toBe('0.000005 SOL')
+    expect(formatSol(613_568n)).toBe('0.000614 SOL')
   })
 })

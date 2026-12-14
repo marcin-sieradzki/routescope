@@ -1,0 +1,29 @@
+{
+  "capturedAt": "hand-made",
+  "note": "Hand-made in the shape of Price v3 (docs/jupiter-api.md) until real Captures replace it (ticket #14).",
+  "request": {
+    "url": "https://api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112,JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-ratelimit-remaining": "27",
+      "x-ratelimit-reset": "1797246010"
+    },
+    "body": {
+      "So11111111111111111111111111111111111111112": {
+        "usdPrice": 57.98412,
+        "blockId": 384112907,
+        "decimals": 9,
+        "priceChange24h": -1.284
+      },
+      "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+        "usdPrice": 0.41207,
+        "blockId": 384112905,
+        "decimals": 6,
+        "priceChange24h": 2.051
+      }
+    }
+  }
+}
